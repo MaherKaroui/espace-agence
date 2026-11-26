@@ -26,6 +26,7 @@ import { template as supervisionAlerte } from './supervision-alerte'
 import { template as certificateurCourrier } from './certificateur-courrier'
 import { template as pcRappel } from './pc-rappel'
 import { template as pcRecapHebdo } from './pc-recap-hebdo'
+import { template as auditsDemain } from './audits-demain'
 
 export interface TemplateEntry {
   component: ComponentType<any>
@@ -64,4 +65,5 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'certificateur-courrier': certificateurCourrier,
   'pc-rappel': pcRappel,
   'pc-recap-hebdo': pcRecapHebdo,
+  'audits-demain': auditsDemain,
 }

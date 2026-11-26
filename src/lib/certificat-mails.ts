@@ -52,23 +52,31 @@ export function defaultRecipients(keys: CertifierKey[]): string[] {
   return keys.map((k) => CERTIFIER_DIRECTORY[k].contacts[0]!.email);
 }
 
-const CATEGORIES: Array<{ re: RegExp; label: string }> = [
-  { re: /\baf\b/, label: "actions de formation" },
-  { re: /\bbc\b|bilan/, label: "bilans de compétences" },
-  { re: /\bvae\b/, label: "actions permettant de faire valider les acquis de l'expérience" },
-  { re: /\bcfa\b|apprenti/, label: "actions de formation par apprentissage" },
+const CATEGORIES: Array<{ re: RegExp; code: string; label: string }> = [
+  { re: /\baf\b/, code: "AF", label: "actions de formation" },
+  { re: /\bbc\b|bilan/, code: "BC", label: "bilans de compétences" },
+  { re: /\bvae\b/, code: "VAE", label: "actions permettant de faire valider les acquis de l'expérience" },
+  { re: /\bcfa\b|apprenti/, code: "CFA", label: "actions de formation par apprentissage" },
 ];
 
-/** Lit le champ « Formation » : catégories d'actions + type d'audit. */
-export function parseFormation(formation?: string | null) {
-  const f = norm(formation).replace(/[-_/;,]+/g, " ");
-  const categories = CATEGORIES.filter((c) => c.re.test(f)).map((c) => c.label);
+/**
+ * Lit les saisies libres du calendrier (« Formation », et au besoin « Certificat »,
+ * où l'équipe note aussi « Surveillance », « Initial - Nouvel Entrant »…) :
+ * catégories d'actions + type d'audit.
+ */
+export function parseFormation(...values: Array<string | null | undefined>) {
+  const f = norm(values.join(" ")).replace(/[-_/;,]+/g, " ");
+  const found = CATEGORIES.filter((c) => c.re.test(f));
+  const categories = found.map((c) => c.label);
+  const codes = found.map((c) => c.code);
   let auditType: string | null = null;
   if (/surveill/.test(f)) auditType = "audit de surveillance";
   else if (/renouvel/.test(f)) auditType = "audit de renouvellement";
   else if (/extension/.test(f)) auditType = "audit d'extension";
+  else if (/compl[ea]ment/.test(f)) auditType = "audit complémentaire";
+  else if (/nouvel\s*entrant/.test(f)) auditType = "audit initial (nouvel entrant)";
   else if (/initi?al/.test(f)) auditType = "audit initial";
-  return { categories, auditType };
+  return { categories, codes, auditType };
 }
 
 function joinFr(items: string[]): string {

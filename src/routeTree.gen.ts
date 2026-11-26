@@ -68,6 +68,7 @@ import { Route as AuthenticatedMessagesGroupesIndexRouteImport } from './routes/
 import { Route as AuthenticatedMessagesGroupesIdRouteImport } from './routes/_authenticated/messages.groupes.$id'
 import { Route as ApiPublicHooksAiSupervisorRouteImport } from './routes/api/public/hooks/ai-supervisor'
 import { Route as ApiPublicHooksHealthCheckRouteImport } from './routes/api/public/hooks/health-check'
+import { Route as ApiPublicHooksAuditsDemainRouteImport } from './routes/api/public/hooks/audits-demain'
 import { Route as ApiPublicHooksPoleCertificationRemindersRouteImport } from './routes/api/public/hooks/pole-certification-reminders'
 import { Route as ApiPublicHooksPurgeEphemeralRouteImport } from './routes/api/public/hooks/purge-ephemeral'
 import { Route as ApiPublicHooksPushFanoutRouteImport } from './routes/api/public/hooks/push-fanout'
@@ -413,6 +414,12 @@ const ApiPublicHooksHealthCheckRoute =
     path: '/api/public/hooks/health-check',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicHooksAuditsDemainRoute =
+  ApiPublicHooksAuditsDemainRouteImport.update({
+    id: '/api/public/hooks/audits-demain',
+    path: '/api/public/hooks/audits-demain',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicHooksPoleCertificationRemindersRoute =
   ApiPublicHooksPoleCertificationRemindersRouteImport.update({
     id: '/api/public/hooks/pole-certification-reminders',
@@ -526,6 +533,7 @@ export interface FileRoutesByFullPath {
   '/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
   '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
+  '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -596,6 +604,7 @@ export interface FileRoutesByTo {
   '/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
   '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
+  '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -668,6 +677,7 @@ export interface FileRoutesById {
   '/_authenticated/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
   '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
+  '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -740,6 +750,7 @@ export interface FileRouteTypes {
     | '/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
     | '/api/public/hooks/health-check'
+    | '/api/public/hooks/audits-demain'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -810,6 +821,7 @@ export interface FileRouteTypes {
     | '/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
     | '/api/public/hooks/health-check'
+    | '/api/public/hooks/audits-demain'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -881,6 +893,7 @@ export interface FileRouteTypes {
     | '/_authenticated/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
     | '/api/public/hooks/health-check'
+    | '/api/public/hooks/audits-demain'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -914,6 +927,7 @@ export interface RootRouteChildren {
   OauthGoogleDriveReturnRoute: typeof OauthGoogleDriveReturnRoute
   ApiPublicHooksAiSupervisorRoute: typeof ApiPublicHooksAiSupervisorRoute
   ApiPublicHooksHealthCheckRoute: typeof ApiPublicHooksHealthCheckRoute
+  ApiPublicHooksAuditsDemainRoute: typeof ApiPublicHooksAuditsDemainRoute
   ApiPublicHooksPoleCertificationRemindersRoute: typeof ApiPublicHooksPoleCertificationRemindersRoute
   ApiPublicHooksPurgeEphemeralRoute: typeof ApiPublicHooksPurgeEphemeralRoute
   ApiPublicHooksPushFanoutRoute: typeof ApiPublicHooksPushFanoutRoute
@@ -1341,6 +1355,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksHealthCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/hooks/audits-demain': {
+      id: '/api/public/hooks/audits-demain'
+      path: '/api/public/hooks/audits-demain'
+      fullPath: '/api/public/hooks/audits-demain'
+      preLoaderRoute: typeof ApiPublicHooksAuditsDemainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/hooks/pole-certification-reminders': {
       id: '/api/public/hooks/pole-certification-reminders'
       path: '/api/public/hooks/pole-certification-reminders'
@@ -1549,6 +1570,8 @@ const rootRouteChildren: RootRouteChildren = {
   OauthGoogleDriveReturnRoute: OauthGoogleDriveReturnRoute,
   ApiPublicHooksAiSupervisorRoute: ApiPublicHooksAiSupervisorRoute,
   ApiPublicHooksHealthCheckRoute: ApiPublicHooksHealthCheckRoute,
+  ApiPublicHooksAuditsDemainRoute:
+    ApiPublicHooksAuditsDemainRoute,
   ApiPublicHooksPoleCertificationRemindersRoute:
     ApiPublicHooksPoleCertificationRemindersRoute,
   ApiPublicHooksPurgeEphemeralRoute: ApiPublicHooksPurgeEphemeralRoute,
