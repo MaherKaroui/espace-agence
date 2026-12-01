@@ -99,6 +99,9 @@ function AdminRdv() {
 
   const { data: rdvs = [], isLoading, isError, refetch } = useQuery({
     queryKey: ["admin-rendez-vous"],
+    // Les demandes arrivent aussi de la page publique /rdv : la liste se met à jour seule.
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rendez_vous")
