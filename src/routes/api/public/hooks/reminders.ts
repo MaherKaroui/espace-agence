@@ -202,7 +202,7 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
           for (const w of windows) {
             const { data: rdvs, error: rdvsError } = await supabaseAdmin
               .from('rendez_vous')
-              .select('id, client_id, starts_at, status')
+              .select('id, client_id, starts_at, status, guest_prenom, guest_nom, guest_email, rdv_type, payment_url')
               .eq('status', 'confirme')
               .gte('starts_at', w.from)
               .lte('starts_at', w.to)
@@ -217,23 +217,53 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
               .in('rdv_id', ids)
             if (existingError) { console.error('[reminders] rdv_reminders_sent query failed', existingError.message); results.errors++ }
             const done = new Set((existing ?? []).map((r: any) => r.rdv_id))
-            const cids = Array.from(new Set(rdvs.map((r: any) => r.client_id)))
-            const { data: profs, error: profsError } = await supabaseAdmin.from('profiles').select('id, email, prenom').in('id', cids)
+            const adminKind = `admin_${w.kind}`
+            const { data: adminExisting, error: adminExistingError } = await supabaseAdmin
+              .from('rdv_reminders_sent')
+              .select('rdv_id')
+              .eq('kind', adminKind)
+              .in('rdv_id', ids)
+            if (adminExistingError) { console.error('[reminders] rdv_reminders_sent query failed', adminExistingError.message); results.errors++ }
+            const adminDone = new Set((adminExisting ?? []).map((r: any) => r.rdv_id))
+            const cids = Array.from(new Set(rdvs.map((r: any) => r.client_id).filter(Boolean)))
+            const { data: profs, error: profsError } = cids.length
+              ? await supabaseAdmin.from('profiles').select('id, email, prenom, nom').in('id', cids)
+              : { data: [], error: null }
             if (profsError) { console.error('[reminders] profiles query failed', profsError.message); results.errors++ }
             const pmap = new Map((profs ?? []).map((p: any) => [p.id, p]))
             for (const r of rdvs as any[]) {
-              if (done.has(r.id)) continue
-              const p = pmap.get(r.client_id) as any
-              if (!p?.email) continue
-              const ok = await sendEmail(
-                'client-rdv-rappel',
-                p.email,
-                { prenom: p.prenom, dateLabel: frDate(r.starts_at), delayLabel: w.label },
-                `reminder-${w.kind}-${r.id}`,
-              )
-              if (ok) {
-                await supabaseAdmin.from('rdv_reminders_sent').insert({ rdv_id: r.id, kind: w.kind })
-                results[w.kind]++
+              // Client connecté (profil) ou visiteur de la page publique /rdv (guest_*).
+              const p = r.client_id ? (pmap.get(r.client_id) as any) : null
+              const email = p?.email ?? r.guest_email
+              const prenom = p?.prenom ?? r.guest_prenom
+              const fullName = [prenom, p?.nom ?? r.guest_nom].filter(Boolean).join(' ')
+              if (!done.has(r.id) && email) {
+                const ok = await sendEmail(
+                  'client-rdv-rappel',
+                  email,
+                  { prenom, dateLabel: frDate(r.starts_at), delayLabel: w.label, guest: !r.client_id },
+                  `reminder-${w.kind}-${r.id}`,
+                )
+                if (ok) {
+                  await supabaseAdmin.from('rdv_reminders_sent').insert({ rdv_id: r.id, kind: w.kind })
+                  results[w.kind]++
+                }
+              }
+              if (!adminDone.has(r.id)) {
+                const ok = await sendEmail(
+                  'admin-rdv-rappel',
+                  'izibusinessnadine@gmail.com',
+                  {
+                    clientName: fullName || email || 'Client',
+                    clientEmail: email,
+                    rdvType: r.rdv_type,
+                    dateLabel: frDate(r.starts_at),
+                    delayLabel: w.label,
+                    paymentUrl: r.payment_url,
+                  },
+                  `reminder-${adminKind}-${r.id}`,
+                )
+                if (ok) await supabaseAdmin.from('rdv_reminders_sent').insert({ rdv_id: r.id, kind: adminKind })
               }
             }
           }

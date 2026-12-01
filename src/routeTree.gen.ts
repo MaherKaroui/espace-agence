@@ -16,6 +16,7 @@ import { Route as CguRouteImport } from './routes/cgu'
 import { Route as McpRouteImport } from './routes/mcp'
 import { Route as MentionsLegalesRouteImport } from './routes/mentions-legales'
 import { Route as PolitiqueConfidentialiteRouteImport } from './routes/politique-confidentialite'
+import { Route as RdvRouteImport } from './routes/rdv'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as Char91DotmcpChar93ListToolsRouteImport } from './routes/[.mcp]/list-tools'
 import { Route as Char91DotwellKnownChar93OauthProtectedResourceRouteImport } from './routes/[.well-known]/oauth-protected-resource'
@@ -67,8 +68,8 @@ import { Route as AuthenticatedDossiersIdQualiopiRapportRouteImport } from './ro
 import { Route as AuthenticatedMessagesGroupesIndexRouteImport } from './routes/_authenticated/messages.groupes.index'
 import { Route as AuthenticatedMessagesGroupesIdRouteImport } from './routes/_authenticated/messages.groupes.$id'
 import { Route as ApiPublicHooksAiSupervisorRouteImport } from './routes/api/public/hooks/ai-supervisor'
-import { Route as ApiPublicHooksHealthCheckRouteImport } from './routes/api/public/hooks/health-check'
 import { Route as ApiPublicHooksAuditsDemainRouteImport } from './routes/api/public/hooks/audits-demain'
+import { Route as ApiPublicHooksHealthCheckRouteImport } from './routes/api/public/hooks/health-check'
 import { Route as ApiPublicHooksPoleCertificationRemindersRouteImport } from './routes/api/public/hooks/pole-certification-reminders'
 import { Route as ApiPublicHooksPurgeEphemeralRouteImport } from './routes/api/public/hooks/purge-ephemeral'
 import { Route as ApiPublicHooksPushFanoutRouteImport } from './routes/api/public/hooks/push-fanout'
@@ -115,6 +116,11 @@ const PolitiqueConfidentialiteRoute =
     path: '/politique-confidentialite',
     getParentRoute: () => rootRouteImport,
   } as any)
+const RdvRoute = RdvRouteImport.update({
+  id: '/rdv',
+  path: '/rdv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ResetPasswordRoute = ResetPasswordRouteImport.update({
   id: '/reset-password',
   path: '/reset-password',
@@ -408,16 +414,16 @@ const ApiPublicHooksAiSupervisorRoute =
     path: '/api/public/hooks/ai-supervisor',
     getParentRoute: () => rootRouteImport,
   } as any)
-const ApiPublicHooksHealthCheckRoute =
-  ApiPublicHooksHealthCheckRouteImport.update({
-    id: '/api/public/hooks/health-check',
-    path: '/api/public/hooks/health-check',
-    getParentRoute: () => rootRouteImport,
-  } as any)
 const ApiPublicHooksAuditsDemainRoute =
   ApiPublicHooksAuditsDemainRouteImport.update({
     id: '/api/public/hooks/audits-demain',
     path: '/api/public/hooks/audits-demain',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicHooksHealthCheckRoute =
+  ApiPublicHooksHealthCheckRouteImport.update({
+    id: '/api/public/hooks/health-check',
+    path: '/api/public/hooks/health-check',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicHooksPoleCertificationRemindersRoute =
@@ -485,6 +491,7 @@ export interface FileRoutesByFullPath {
   '/mcp': typeof McpRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
+  '/rdv': typeof RdvRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -532,8 +539,8 @@ export interface FileRoutesByFullPath {
   '/dossiers/$id/qualiopi-rapport': typeof AuthenticatedDossiersIdQualiopiRapportRoute
   '/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
-  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
+  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -556,6 +563,7 @@ export interface FileRoutesByTo {
   '/mcp': typeof McpRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
+  '/rdv': typeof RdvRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -603,8 +611,8 @@ export interface FileRoutesByTo {
   '/dossiers/$id/qualiopi-rapport': typeof AuthenticatedDossiersIdQualiopiRapportRoute
   '/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
-  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
+  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -629,6 +637,7 @@ export interface FileRoutesById {
   '/mcp': typeof McpRoute
   '/mentions-legales': typeof MentionsLegalesRoute
   '/politique-confidentialite': typeof PolitiqueConfidentialiteRoute
+  '/rdv': typeof RdvRoute
   '/reset-password': typeof ResetPasswordRoute
   '/.mcp/list-tools': typeof Char91DotmcpChar93ListToolsRoute
   '/.well-known/oauth-protected-resource': typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -676,8 +685,8 @@ export interface FileRoutesById {
   '/_authenticated/dossiers/$id_/qualiopi-rapport': typeof AuthenticatedDossiersIdQualiopiRapportRoute
   '/_authenticated/messages/groupes/$id': typeof AuthenticatedMessagesGroupesIdRoute
   '/api/public/hooks/ai-supervisor': typeof ApiPublicHooksAiSupervisorRoute
-  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/audits-demain': typeof ApiPublicHooksAuditsDemainRoute
+  '/api/public/hooks/health-check': typeof ApiPublicHooksHealthCheckRoute
   '/api/public/hooks/pole-certification-reminders': typeof ApiPublicHooksPoleCertificationRemindersRoute
   '/api/public/hooks/purge-ephemeral': typeof ApiPublicHooksPurgeEphemeralRoute
   '/api/public/hooks/push-fanout': typeof ApiPublicHooksPushFanoutRoute
@@ -702,6 +711,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/mentions-legales'
     | '/politique-confidentialite'
+    | '/rdv'
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -749,8 +759,8 @@ export interface FileRouteTypes {
     | '/dossiers/$id/qualiopi-rapport'
     | '/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
-    | '/api/public/hooks/health-check'
     | '/api/public/hooks/audits-demain'
+    | '/api/public/hooks/health-check'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -773,6 +783,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/mentions-legales'
     | '/politique-confidentialite'
+    | '/rdv'
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -820,8 +831,8 @@ export interface FileRouteTypes {
     | '/dossiers/$id/qualiopi-rapport'
     | '/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
-    | '/api/public/hooks/health-check'
     | '/api/public/hooks/audits-demain'
+    | '/api/public/hooks/health-check'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -845,6 +856,7 @@ export interface FileRouteTypes {
     | '/mcp'
     | '/mentions-legales'
     | '/politique-confidentialite'
+    | '/rdv'
     | '/reset-password'
     | '/.mcp/list-tools'
     | '/.well-known/oauth-protected-resource'
@@ -892,8 +904,8 @@ export interface FileRouteTypes {
     | '/_authenticated/dossiers/$id_/qualiopi-rapport'
     | '/_authenticated/messages/groupes/$id'
     | '/api/public/hooks/ai-supervisor'
-    | '/api/public/hooks/health-check'
     | '/api/public/hooks/audits-demain'
+    | '/api/public/hooks/health-check'
     | '/api/public/hooks/pole-certification-reminders'
     | '/api/public/hooks/purge-ephemeral'
     | '/api/public/hooks/push-fanout'
@@ -918,6 +930,7 @@ export interface RootRouteChildren {
   McpRoute: typeof McpRoute
   MentionsLegalesRoute: typeof MentionsLegalesRoute
   PolitiqueConfidentialiteRoute: typeof PolitiqueConfidentialiteRoute
+  RdvRoute: typeof RdvRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
   Char91DotmcpChar93ListToolsRoute: typeof Char91DotmcpChar93ListToolsRoute
   Char91DotwellKnownChar93OauthProtectedResourceRoute: typeof Char91DotwellKnownChar93OauthProtectedResourceRoute
@@ -926,8 +939,8 @@ export interface RootRouteChildren {
   LovableEmailEventsRoute: typeof LovableEmailEventsRoute
   OauthGoogleDriveReturnRoute: typeof OauthGoogleDriveReturnRoute
   ApiPublicHooksAiSupervisorRoute: typeof ApiPublicHooksAiSupervisorRoute
-  ApiPublicHooksHealthCheckRoute: typeof ApiPublicHooksHealthCheckRoute
   ApiPublicHooksAuditsDemainRoute: typeof ApiPublicHooksAuditsDemainRoute
+  ApiPublicHooksHealthCheckRoute: typeof ApiPublicHooksHealthCheckRoute
   ApiPublicHooksPoleCertificationRemindersRoute: typeof ApiPublicHooksPoleCertificationRemindersRoute
   ApiPublicHooksPurgeEphemeralRoute: typeof ApiPublicHooksPurgeEphemeralRoute
   ApiPublicHooksPushFanoutRoute: typeof ApiPublicHooksPushFanoutRoute
@@ -989,6 +1002,13 @@ declare module '@tanstack/react-router' {
       path: '/politique-confidentialite'
       fullPath: '/politique-confidentialite'
       preLoaderRoute: typeof PolitiqueConfidentialiteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/rdv': {
+      id: '/rdv'
+      path: '/rdv'
+      fullPath: '/rdv'
+      preLoaderRoute: typeof RdvRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/reset-password': {
@@ -1348,18 +1368,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicHooksAiSupervisorRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/public/hooks/health-check': {
-      id: '/api/public/hooks/health-check'
-      path: '/api/public/hooks/health-check'
-      fullPath: '/api/public/hooks/health-check'
-      preLoaderRoute: typeof ApiPublicHooksHealthCheckRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/public/hooks/audits-demain': {
       id: '/api/public/hooks/audits-demain'
       path: '/api/public/hooks/audits-demain'
       fullPath: '/api/public/hooks/audits-demain'
       preLoaderRoute: typeof ApiPublicHooksAuditsDemainRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/hooks/health-check': {
+      id: '/api/public/hooks/health-check'
+      path: '/api/public/hooks/health-check'
+      fullPath: '/api/public/hooks/health-check'
+      preLoaderRoute: typeof ApiPublicHooksHealthCheckRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/hooks/pole-certification-reminders': {
@@ -1560,6 +1580,7 @@ const rootRouteChildren: RootRouteChildren = {
   McpRoute: McpRoute,
   MentionsLegalesRoute: MentionsLegalesRoute,
   PolitiqueConfidentialiteRoute: PolitiqueConfidentialiteRoute,
+  RdvRoute: RdvRoute,
   ResetPasswordRoute: ResetPasswordRoute,
   Char91DotmcpChar93ListToolsRoute: Char91DotmcpChar93ListToolsRoute,
   Char91DotwellKnownChar93OauthProtectedResourceRoute:
@@ -1569,9 +1590,8 @@ const rootRouteChildren: RootRouteChildren = {
   LovableEmailEventsRoute: LovableEmailEventsRoute,
   OauthGoogleDriveReturnRoute: OauthGoogleDriveReturnRoute,
   ApiPublicHooksAiSupervisorRoute: ApiPublicHooksAiSupervisorRoute,
+  ApiPublicHooksAuditsDemainRoute: ApiPublicHooksAuditsDemainRoute,
   ApiPublicHooksHealthCheckRoute: ApiPublicHooksHealthCheckRoute,
-  ApiPublicHooksAuditsDemainRoute:
-    ApiPublicHooksAuditsDemainRoute,
   ApiPublicHooksPoleCertificationRemindersRoute:
     ApiPublicHooksPoleCertificationRemindersRoute,
   ApiPublicHooksPurgeEphemeralRoute: ApiPublicHooksPurgeEphemeralRoute,
@@ -1587,13 +1607,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}

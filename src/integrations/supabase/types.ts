@@ -2817,34 +2817,49 @@ export type Database = {
       }
       rendez_vous: {
         Row: {
-          client_id: string
+          client_id: string | null
           created_at: string
           dossier_id: string | null
           ends_at: string
+          guest_email: string | null
+          guest_nom: string | null
+          guest_prenom: string | null
           id: string
           notes: string | null
+          payment_url: string | null
+          rdv_type: string | null
           starts_at: string
           status: string
           updated_at: string
         }
         Insert: {
-          client_id: string
+          client_id?: string | null
           created_at?: string
           dossier_id?: string | null
           ends_at: string
+          guest_email?: string | null
+          guest_nom?: string | null
+          guest_prenom?: string | null
           id?: string
           notes?: string | null
+          payment_url?: string | null
+          rdv_type?: string | null
           starts_at: string
           status?: string
           updated_at?: string
         }
         Update: {
-          client_id?: string
+          client_id?: string | null
           created_at?: string
           dossier_id?: string | null
           ends_at?: string
+          guest_email?: string | null
+          guest_nom?: string | null
+          guest_prenom?: string | null
           id?: string
           notes?: string | null
+          payment_url?: string | null
+          rdv_type?: string | null
           starts_at?: string
           status?: string
           updated_at?: string

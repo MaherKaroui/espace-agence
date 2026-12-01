@@ -5,29 +5,31 @@ import type { TemplateEntry } from './registry'
 interface Props {
   clientName?: string
   clientEmail?: string
+  rdvType?: string
   startsAt?: string
   notes?: string
   appUrl?: string
 }
 
-const Email = ({ clientName, clientEmail, startsAt, notes, appUrl }: Props) => (
+const Email = ({ clientName, clientEmail, rdvType, startsAt, notes, appUrl }: Props) => (
   <Html lang="fr">
     <Head />
     <Preview>Nouvelle demande de rendez-vous</Preview>
     <Body style={main}>
       <Container style={container}>
         <Heading style={h1}>Nouvelle demande de rendez-vous</Heading>
-        <Text style={text}>Un client vient de demander un rendez-vous.</Text>
+        <Text style={text}>Une nouvelle demande de rendez-vous est à valider.</Text>
         <Section style={card}>
           <Text style={label}>Client</Text>
           <Text style={value}>{clientName || 'Client'} {clientEmail ? `— ${clientEmail}` : ''}</Text>
+          {rdvType && (<><Text style={label}>Rendez-vous</Text><Text style={value}>{rdvType}</Text></>)}
           <Text style={label}>Créneau demandé</Text>
           <Text style={value}>{startsAt || '—'}</Text>
           {notes && (<><Text style={label}>Notes</Text><Text style={value}>{notes}</Text></>)}
         </Section>
         {appUrl && (
           <Section style={{ textAlign: 'center', marginTop: 24 }}>
-            <Button href={`${appUrl}/admin/rendez-vous`} style={button}>Voir les rendez-vous</Button>
+            <Button href={`${appUrl}/admin/rendez-vous`} style={button}>Accepter ou refuser</Button>
           </Section>
         )}
         <Hr style={hr} />
@@ -42,7 +44,7 @@ export const template = {
   subject: 'Nouvelle demande de rendez-vous',
   displayName: 'Admin — Nouveau RDV',
   to: 'izibusinessnadine@gmail.com',
-  previewData: { clientName: 'Marie Dupont', clientEmail: 'marie@example.com', startsAt: '15/07/2026 à 10h00', notes: 'Souhaite discuter de son projet Qualiopi.' },
+  previewData: { clientName: 'Marie Dupont', clientEmail: 'marie@example.com', rdvType: 'Qualiopi', startsAt: '15/07/2026 à 10h00', notes: 'Souhaite discuter de son projet Qualiopi.' },
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }

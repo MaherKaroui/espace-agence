@@ -17,6 +17,9 @@ import { template as teamClientMessage } from './team-client-message'
 import { template as clientDocumentRappel } from './client-document-rappel'
 import { template as clientDossierInactif } from './client-dossier-inactif'
 import { template as clientRdvRappel } from './client-rdv-rappel'
+import { template as clientRdvStatut } from './client-rdv-statut'
+import { template as adminRdvRappel } from './admin-rdv-rappel'
+import { template as rdvInvitation } from './rdv-invitation'
 import { template as groupInvitation } from './group-invitation'
 import { template as groupNouveauMessage } from './group-nouveau-message'
 import { template as rapportActivite } from './rapport-activite'
@@ -56,6 +59,9 @@ export const TEMPLATES: Record<string, TemplateEntry> = {
   'client-document-rappel': clientDocumentRappel,
   'client-dossier-inactif': clientDossierInactif,
   'client-rdv-rappel': clientRdvRappel,
+  'client-rdv-statut': clientRdvStatut,
+  'admin-rdv-rappel': adminRdvRappel,
+  'rdv-invitation': rdvInvitation,
   'group-invitation': groupInvitation,
   'group-nouveau-message': groupNouveauMessage,
   'rapport-activite': rapportActivite,

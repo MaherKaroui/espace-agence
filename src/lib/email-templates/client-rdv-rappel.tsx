@@ -8,9 +8,11 @@ interface Props {
   dateLabel?: string
   delayLabel?: string
   appUrl?: string
+  /** Visiteur sans compte : pas de lien vers l'espace client. */
+  guest?: boolean
 }
 
-const Email = ({ prenom, dateLabel, delayLabel, appUrl }: Props) => (
+const Email = ({ prenom, dateLabel, delayLabel, appUrl, guest }: Props) => (
   <Html lang="fr">
     <Head />
     <Preview>Rappel de votre rendez-vous</Preview>
@@ -23,9 +25,9 @@ const Email = ({ prenom, dateLabel, delayLabel, appUrl }: Props) => (
           {dateLabel ? <> le <b>{dateLabel}</b></> : null}.
         </Text>
         <Text style={s.callout}>
-          En cas d'imprévu, merci de nous prévenir au plus tôt depuis votre espace.
+          En cas d'imprévu, merci de nous prévenir au plus tôt {guest ? 'en répondant à cet e-mail.' : 'depuis votre espace.'}
         </Text>
-        {appUrl && (
+        {appUrl && !guest && (
           <Section style={{ textAlign: 'center', marginTop: 24 }}>
             <Button href={`${appUrl}/rendez-vous`} style={s.button}>Voir mes rendez-vous</Button>
           </Section>

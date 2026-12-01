@@ -17,23 +17,8 @@ import {
 import { toast } from "sonner";
 import { ChevronLeft, ChevronRight, CalendarCheck, CalendarCog } from "lucide-react";
 import { sendTransactionalEmail } from "@/lib/email/send";
+import { RDV_TYPES, rdvTypeLabel } from "@/lib/rdv";
 
-
-const RDV_TYPES = [
-  "Certification (30m)",
-  "Cession de parts (30m)",
-  "CFA (30m)",
-  "Consultation Client 1:00 (100€) Payante (1h)",
-  "Création d'entreprise (30m)",
-  "Création de centre de formation (1h)",
-  "Gérer son centre (2h)",
-  "Procédure contradictoire (30m)",
-  "Procédure Edof (30m)",
-  "Qualiopi (30m)",
-  "Rendez-vous client (45m)",
-  "Suivis client (30m)",
-  "Suivis partenaire (30m)",
-] as const;
 
 function toLocalInput(iso: string) {
   const d = new Date(iso);
@@ -78,7 +63,7 @@ function RendezVousPage() {
   const [selected, setSelected] = useState<Date | null>(null);
   const [rdvType, setRdvType] = useState<string>("");
   const [notes, setNotes] = useState("");
-  type MineRdv = { id: string; starts_at: string; ends_at: string; status: string; notes: string | null };
+  type MineRdv = { id: string; starts_at: string; ends_at: string; status: string; notes: string | null; payment_url: string | null };
   const [replan, setReplan] = useState<MineRdv | null>(null);
   const [replanDate, setReplanDate] = useState("");
 
@@ -105,7 +90,7 @@ function RendezVousPage() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rendez_vous")
-        .select("id, starts_at, ends_at, status, notes")
+        .select("id, starts_at, ends_at, status, notes, payment_url")
         .eq("client_id", user!.id)
         .gte("starts_at", new Date(Date.now() - 1000 * 60 * 60 * 24 * 30).toISOString())
         .order("starts_at", { ascending: true });
@@ -121,7 +106,7 @@ function RendezVousPage() {
   }, [taken]);
 
   const bookMutation = useMutation({
-    mutationFn: async ({ start, notes }: { start: Date; notes: string }) => {
+    mutationFn: async ({ start, notes, rdvType }: { start: Date; notes: string; rdvType: string }) => {
       if (!user) throw new Error("Non authentifié");
       const end = new Date(start);
       end.setHours(end.getHours() + 1);
@@ -130,6 +115,7 @@ function RendezVousPage() {
         starts_at: start.toISOString(),
         ends_at: end.toISOString(),
         notes: notes || null,
+        rdv_type: rdvType,
         status: "en_attente",
       });
       if (error) throw error;
@@ -145,6 +131,7 @@ function RendezVousPage() {
         templateData: {
           clientName,
           clientEmail: user?.email,
+          rdvType: vars.rdvType,
           startsAt: vars.start.toLocaleString("fr-FR", { dateStyle: "long", timeStyle: "short" }),
           notes: vars.notes || undefined,
           appUrl: "https://izisuivis.com",
@@ -231,6 +218,11 @@ function RendezVousPage() {
                         : r.status === "refuse" ? "Refusé"
                         : r.status === "annule" ? "Annulé" : r.status}
                     </span>
+                    {r.status === "confirme" && r.payment_url && (
+                      <Button size="sm" asChild>
+                        <a href={r.payment_url} target="_blank" rel="noopener noreferrer">Payer</a>
+                      </Button>
+                    )}
                     {canReplan && (
                       <Button
                         size="sm"
@@ -354,7 +346,7 @@ function RendezVousPage() {
                 </SelectTrigger>
                 <SelectContent>
                   {RDV_TYPES.map((t) => (
-                    <SelectItem key={t} value={t}>{t}</SelectItem>
+                    <SelectItem key={t.label} value={t.label}>{rdvTypeLabel(t)}</SelectItem>
                   ))}
                 </SelectContent>
               </Select>
@@ -377,7 +369,8 @@ function RendezVousPage() {
               disabled={bookMutation.isPending || !rdvType}
               onClick={() => selected && bookMutation.mutate({
                 start: selected,
-                notes: [rdvType && `Type : ${rdvType}`, notes].filter(Boolean).join("\n"),
+                rdvType,
+                notes,
               })}
             >
               {bookMutation.isPending ? "Envoi…" : "Envoyer la demande"}

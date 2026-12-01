@@ -14,7 +14,10 @@ import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Check, X, CalendarClock, CalendarCog, Search } from "lucide-react";
+import { Check, X, CalendarClock, CalendarCog, Search, CreditCard, Link2, Copy, Send } from "lucide-react";
+import { sendTransactionalEmail } from "@/lib/email/send";
+import { APP_URL } from "@/lib/app-url";
+import { RDV_PUBLIC_PATH, formatRdvParis } from "@/lib/rdv";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LoadingState, EmptyState, ErrorState } from "@/components/state-views";
 
@@ -33,11 +36,16 @@ export const Route = createFileRoute("/_authenticated/admin/rendez-vous")({
 
 type Rdv = {
   id: string;
-  client_id: string;
+  client_id: string | null;
   starts_at: string;
   ends_at: string;
   status: string;
   notes: string | null;
+  rdv_type: string | null;
+  payment_url: string | null;
+  guest_prenom: string | null;
+  guest_nom: string | null;
+  guest_email: string | null;
   profiles?: { nom: string | null; prenom: string | null; email: string | null } | null;
 };
 
@@ -47,8 +55,42 @@ function toLocalInput(iso: string) {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
 }
 
+const BOOKING_URL = `${APP_URL}${RDV_PUBLIC_PATH}`;
+
+function isPaymentUrl(v: string) {
+  try {
+    const u = new URL(v.trim());
+    return u.protocol === "https:" || u.protocol === "http:";
+  } catch {
+    return false;
+  }
+}
+
+/** E-mail au client (compte ou visiteur de la page /rdv) ; n'interrompt jamais l'action. */
+function emailClient(r: Rdv, statut: string, extra: { startsAt?: string; paymentUrl?: string | null } = {}) {
+  const to = r.profiles?.email ?? r.guest_email;
+  if (!to) return;
+  sendTransactionalEmail({
+    templateName: "client-rdv-statut",
+    recipientEmail: to,
+    idempotencyKey: `client-rdv-${statut}-${r.id}-${extra.startsAt ?? r.starts_at}-${extra.paymentUrl ?? ""}`,
+    templateData: {
+      statut,
+      prenom: r.profiles?.prenom ?? r.guest_prenom,
+      rdvType: r.rdv_type,
+      dateLabel: formatRdvParis(extra.startsAt ?? r.starts_at),
+      paymentUrl: "paymentUrl" in extra ? extra.paymentUrl : r.payment_url,
+      bookingUrl: r.client_id ? `${APP_URL}/rendez-vous` : BOOKING_URL,
+    },
+  });
+}
+
 function AdminRdv() {
   const qc = useQueryClient();
+  const [accepting, setAccepting] = useState<Rdv | null>(null);
+  const [paying, setPaying] = useState<Rdv | null>(null);
+  const [paymentUrl, setPaymentUrl] = useState("");
+  const [inviteEmail, setInviteEmail] = useState("");
   const [reschedule, setReschedule] = useState<Rdv | null>(null);
   const [newDate, setNewDate] = useState("");
   const [q, setQ] = useState("");
@@ -60,17 +102,17 @@ function AdminRdv() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rendez_vous")
-        .select("id, client_id, starts_at, ends_at, status, notes")
+        .select("id, client_id, starts_at, ends_at, status, notes, rdv_type, payment_url, guest_prenom, guest_nom, guest_email")
         .order("starts_at", { ascending: true });
       if (error) throw error;
       const list = (data ?? []) as Rdv[];
-      const ids = Array.from(new Set(list.map((r) => r.client_id)));
+      const ids = Array.from(new Set(list.map((r) => r.client_id).filter((id): id is string => !!id)));
       if (ids.length) {
         const { data: profs } = await supabase
           .from("profiles").select("id, nom, prenom, email").in("id", ids);
         const m = new Map((profs ?? []).map((p) => [p.id, p]));
         for (const r of list) {
-          const p = m.get(r.client_id);
+          const p = r.client_id ? m.get(r.client_id) : undefined;
           if (p) r.profiles = { nom: p.nom, prenom: p.prenom, email: p.email };
         }
       }
@@ -79,11 +121,15 @@ function AdminRdv() {
   });
 
   const decide = useMutation({
-    mutationFn: async ({ id, status }: { id: string; status: "confirme" | "refuse" | "annule" }) => {
-      const { error } = await supabase.from("rendez_vous").update({ status }).eq("id", id);
+    mutationFn: async ({ rdv, status, payment }: { rdv: Rdv; status: "confirme" | "refuse" | "annule"; payment?: string }) => {
+      const payment_url = status === "confirme" ? (payment?.trim() || null) : rdv.payment_url;
+      const { error } = await supabase.from("rendez_vous").update({ status, payment_url }).eq("id", rdv.id);
       if (error) throw error;
+      emailClient(rdv, status, { paymentUrl: payment_url });
     },
     onSuccess: (_, v) => {
+      setAccepting(null);
+      setPaymentUrl("");
       toast.success(
         v.status === "confirme" ? "Rendez-vous accepté" :
         v.status === "refuse" ? "Rendez-vous refusé" : "Rendez-vous annulé"
@@ -92,6 +138,47 @@ function AdminRdv() {
     },
     onError: (e: any) => toast.error(e.message ?? "Erreur"),
   });
+
+  const setPayment = useMutation({
+    mutationFn: async ({ rdv, url }: { rdv: Rdv; url: string }) => {
+      const payment_url = url.trim() || null;
+      const { error } = await supabase.from("rendez_vous").update({ payment_url }).eq("id", rdv.id);
+      if (error) throw error;
+      if (payment_url) emailClient(rdv, "paiement", { paymentUrl: payment_url });
+    },
+    onSuccess: (_, v) => {
+      toast.success(v.url.trim() ? "Lien de paiement envoyé au client" : "Lien de paiement retiré");
+      setPaying(null);
+      setPaymentUrl("");
+      qc.invalidateQueries({ queryKey: ["admin-rendez-vous"] });
+    },
+    onError: (e: any) => toast.error(e.message ?? "Erreur"),
+  });
+
+  const invite = useMutation({
+    mutationFn: async (to: string) => {
+      const ok = await sendTransactionalEmail({
+        templateName: "rdv-invitation",
+        recipientEmail: to.trim(),
+        templateData: { bookingUrl: BOOKING_URL },
+      });
+      if (!ok) throw new Error("L'e-mail n'a pas pu être envoyé");
+    },
+    onSuccess: () => {
+      toast.success("Lien de prise de rendez-vous envoyé");
+      setInviteEmail("");
+    },
+    onError: (e: any) => toast.error(e.message ?? "Erreur"),
+  });
+
+  const copyLink = async () => {
+    try {
+      await navigator.clipboard.writeText(BOOKING_URL);
+      toast.success("Lien copié");
+    } catch {
+      toast.error("Copie impossible, sélectionnez le lien à la main");
+    }
+  };
 
   const replan = useMutation({
     mutationFn: async ({ rdv, when }: { rdv: Rdv; when: string }) => {
@@ -105,14 +192,17 @@ function AdminRdv() {
         .eq("id", rdv.id);
       if (error) throw error;
       // Notification manuelle (le trigger ne se déclenche que sur changement de statut)
-      const d_str = start.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
-      await supabase.from("notifications").insert({
-        user_id: rdv.client_id,
-        type: "rdv" as any,
-        titre: "Rendez-vous replanifié",
-        message: `Votre rendez-vous a été replanifié au ${d_str}.`,
-        link: "/rendez-vous",
-      });
+      if (rdv.client_id) {
+        const d_str = start.toLocaleString("fr-FR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+        await supabase.from("notifications").insert({
+          user_id: rdv.client_id,
+          type: "rdv" as any,
+          titre: "Rendez-vous replanifié",
+          message: `Votre rendez-vous a été replanifié au ${d_str}.`,
+          link: "/rendez-vous",
+        });
+      }
+      emailClient(rdv, "replanifie", { startsAt: start.toISOString() });
     },
     onSuccess: () => {
       toast.success("Rendez-vous replanifié");
@@ -129,14 +219,15 @@ function AdminRdv() {
   };
 
   const clientName = (r: Rdv) =>
-    r.profiles ? `${r.profiles.prenom ?? ""} ${r.profiles.nom ?? ""}`.trim() || r.profiles.email || r.client_id
-      : r.client_id;
+    r.profiles ? `${r.profiles.prenom ?? ""} ${r.profiles.nom ?? ""}`.trim() || r.profiles.email || "Client"
+      : `${r.guest_prenom ?? ""} ${r.guest_nom ?? ""}`.trim() || r.guest_email || "Client";
+  const clientEmail = (r: Rdv) => r.profiles?.email ?? r.guest_email ?? "";
 
   const matches = (r: Rdv) => {
     if (statusFilter !== "all" && r.status !== statusFilter) return false;
     if (!q.trim()) return true;
     const name = clientName(r).toLowerCase();
-    const email = (r.profiles?.email ?? "").toLowerCase();
+    const email = clientEmail(r).toLowerCase();
     const s = q.toLowerCase();
     return name.includes(s) || email.includes(s);
   };
@@ -179,8 +270,25 @@ function AdminRdv() {
         <h1 className="font-display text-3xl flex items-center gap-2">
           <CalendarClock className="h-7 w-7 text-gold" /> Demandes de rendez-vous
         </h1>
-        <p className="text-muted-foreground mt-1">Acceptez, refusez ou replanifiez les créneaux demandés par vos clients.</p>
+        <p className="text-muted-foreground mt-1">Acceptez, refusez ou replanifiez les créneaux demandés, avec ou sans lien de paiement.</p>
       </div>
+
+      <Card className="p-4 space-y-3">
+        <div className="flex items-center gap-2 font-medium">
+          <Link2 className="h-4 w-4 text-gold" /> Lien de prise de rendez-vous (sans compte)
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Input readOnly value={BOOKING_URL} className="flex-1 min-w-56" onFocus={(e) => e.currentTarget.select()} aria-label="Lien de prise de rendez-vous" />
+          <Button variant="outline" onClick={copyLink}><Copy className="h-4 w-4 mr-1" /> Copier</Button>
+        </div>
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => { e.preventDefault(); if (inviteEmail.trim()) invite.mutate(inviteEmail); }}
+        >
+          <Input type="email" required placeholder="E-mail du destinataire" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="flex-1 min-w-56" aria-label="E-mail du destinataire" />
+          <Button type="submit" disabled={invite.isPending}><Send className="h-4 w-4 mr-1" /> {invite.isPending ? "Envoi…" : "Envoyer le lien"}</Button>
+        </form>
+      </Card>
 
       {isError && (
         <ErrorState description="Impossible de charger les rendez-vous." onRetry={() => refetch()} />
@@ -216,8 +324,11 @@ function AdminRdv() {
             {pending.map((r) => (
               <Card key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <div className="font-medium">{fmt(r.starts_at)}</div>
-                  <div className="text-xs text-muted-foreground">Client : {clientName(r)}</div>
+                  <div className="font-medium">{fmt(r.starts_at)}{r.rdv_type && <> · {r.rdv_type}</>}</div>
+                  <div className="text-xs text-muted-foreground">
+                    Client : {clientName(r)}{clientEmail(r) && <> — {clientEmail(r)}</>}
+                    {!r.client_id && <Badge variant="outline" className="ml-2 text-[10px]">Sans compte</Badge>}
+                  </div>
                   {r.notes && <div className="text-sm mt-1 text-muted-foreground">« {r.notes} »</div>}
                 </div>
                 <div className="flex gap-2 flex-wrap">
@@ -236,7 +347,7 @@ function AdminRdv() {
                       </AlertDialogHeader>
                       <AlertDialogFooter>
                         <AlertDialogCancel>Annuler</AlertDialogCancel>
-                        <AlertDialogAction onClick={() => decide.mutate({ id: r.id, status: "refuse" })}>
+                        <AlertDialogAction onClick={() => decide.mutate({ rdv: r, status: "refuse" })}>
                           Refuser
                         </AlertDialogAction>
                       </AlertDialogFooter>
@@ -245,7 +356,7 @@ function AdminRdv() {
                   <Button size="sm" variant="outline" onClick={() => openReschedule(r)}>
                     <CalendarCog className="h-4 w-4 mr-1" /> Replanifier
                   </Button>
-                  <Button size="sm" onClick={() => decide.mutate({ id: r.id, status: "confirme" })} disabled={decide.isPending}>
+                  <Button size="sm" onClick={() => { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }} disabled={decide.isPending}>
                     <Check className="h-4 w-4 mr-1" /> Accepter
                   </Button>
                 </div>
@@ -275,11 +386,15 @@ function AdminRdv() {
                       <div className="min-w-0">
                         <div className="font-medium truncate">{clientName(r)}</div>
                         <div className="text-xs text-muted-foreground">
-                          → {fmtHour(r.ends_at)} {r.notes && <>· « {r.notes} »</>}
+                          → {fmtHour(r.ends_at)}{r.rdv_type && <> · {r.rdv_type}</>} {r.notes && <>· « {r.notes} »</>}
                         </div>
+                        {r.payment_url && <Badge variant="outline" className="mt-1 text-[10px]"><CreditCard className="h-3 w-3 mr-1" />Lien de paiement envoyé</Badge>}
                       </div>
                     </div>
                     <div className="flex gap-2 flex-wrap">
+                      <Button size="sm" variant="outline" onClick={() => { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }}>
+                        <CreditCard className="h-4 w-4 mr-1" /> {r.payment_url ? "Paiement" : "Ajouter un paiement"}
+                      </Button>
                       <Button size="sm" variant="outline" onClick={() => openReschedule(r)}>
                         <CalendarCog className="h-4 w-4 mr-1" /> Replanifier
                       </Button>
@@ -296,7 +411,7 @@ function AdminRdv() {
                           </AlertDialogHeader>
                           <AlertDialogFooter>
                             <AlertDialogCancel>Ne pas annuler</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => decide.mutate({ id: r.id, status: "annule" })}>
+                            <AlertDialogAction onClick={() => decide.mutate({ rdv: r, status: "annule" })}>
                               Confirmer l'annulation
                             </AlertDialogAction>
                           </AlertDialogFooter>
@@ -324,6 +439,56 @@ function AdminRdv() {
           </div>
         </section>
       )}
+
+      <Dialog open={!!accepting} onOpenChange={(o) => { if (!o) { setAccepting(null); setPaymentUrl(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Accepter le rendez-vous</DialogTitle>
+            <DialogDescription>
+              {accepting && <>{clientName(accepting)} · {fmt(accepting.starts_at)}{accepting.rdv_type && <> · {accepting.rdv_type}</>}</>}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="accept-payment">Lien de paiement <span className="text-muted-foreground font-normal">(facultatif)</span></Label>
+            <Input id="accept-payment" type="url" inputMode="url" placeholder="https://…" value={paymentUrl} onChange={(e) => setPaymentUrl(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Laissez vide pour un rendez-vous gratuit. Le client reçoit la confirmation par e-mail, avec le bouton de paiement si un lien est saisi.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setAccepting(null); setPaymentUrl(""); }}>Annuler</Button>
+            <Button
+              disabled={decide.isPending || (!!paymentUrl.trim() && !isPaymentUrl(paymentUrl))}
+              onClick={() => accepting && decide.mutate({ rdv: accepting, status: "confirme", payment: paymentUrl })}
+            >
+              <Check className="h-4 w-4 mr-1" /> {decide.isPending ? "Envoi…" : "Accepter"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!paying} onOpenChange={(o) => { if (!o) { setPaying(null); setPaymentUrl(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Lien de paiement</DialogTitle>
+            <DialogDescription>
+              {paying && <>{clientName(paying)} · {fmt(paying.starts_at)}</>}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-2">
+            <Label htmlFor="pay-url">Lien de paiement</Label>
+            <Input id="pay-url" type="url" inputMode="url" placeholder="https://…" value={paymentUrl} onChange={(e) => setPaymentUrl(e.target.value)} />
+            <p className="text-xs text-muted-foreground">Le client reçoit le lien par e-mail. Videz le champ pour retirer le lien.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setPaying(null); setPaymentUrl(""); }}>Annuler</Button>
+            <Button
+              disabled={setPayment.isPending || (!!paymentUrl.trim() && !isPaymentUrl(paymentUrl))}
+              onClick={() => paying && setPayment.mutate({ rdv: paying, url: paymentUrl })}
+            >
+              {setPayment.isPending ? "Envoi…" : paymentUrl.trim() ? "Envoyer le lien" : "Retirer le lien"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!reschedule} onOpenChange={(o) => { if (!o) { setReschedule(null); setNewDate(""); } }}>
         <DialogContent>
