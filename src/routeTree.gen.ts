@@ -45,6 +45,7 @@ import { Route as AuthenticatedAdminRendezVousRouteImport } from './routes/_auth
 import { Route as AuthenticatedAdminRgpdRouteImport } from './routes/_authenticated/admin.rgpd'
 import { Route as AuthenticatedAdminSecurityRouteImport } from './routes/_authenticated/admin.security'
 import { Route as AuthenticatedAdminSlackImportRouteImport } from './routes/_authenticated/admin.slack-import'
+import { Route as AuthenticatedAdminSuiviNdaUaiRouteImport } from './routes/_authenticated/admin.suivi-nda-uai'
 import { Route as AuthenticatedAdminTachesAgenceRouteImport } from './routes/_authenticated/admin.taches-agence'
 import { Route as AuthenticatedAuditsIndexRouteImport } from './routes/_authenticated/audits.index'
 import { Route as AuthenticatedAuditsIdRouteImport } from './routes/_authenticated/audits.$id'
@@ -278,6 +279,12 @@ const AuthenticatedAdminSlackImportRoute =
   AuthenticatedAdminSlackImportRouteImport.update({
     id: '/admin/slack-import',
     path: '/admin/slack-import',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
+const AuthenticatedAdminSuiviNdaUaiRoute =
+  AuthenticatedAdminSuiviNdaUaiRouteImport.update({
+    id: '/admin/suivi-nda-uai',
+    path: '/admin/suivi-nda-uai',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
 const AuthenticatedAdminTachesAgenceRoute =
@@ -519,6 +526,7 @@ export interface FileRoutesByFullPath {
   '/admin/rgpd': typeof AuthenticatedAdminRgpdRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/slack-import': typeof AuthenticatedAdminSlackImportRoute
+  '/admin/suivi-nda-uai': typeof AuthenticatedAdminSuiviNdaUaiRoute
   '/admin/taches-agence': typeof AuthenticatedAdminTachesAgenceRoute
   '/audits/$id': typeof AuthenticatedAuditsIdRoute
   '/dossiers/$id': typeof AuthenticatedDossiersIdRoute
@@ -591,6 +599,7 @@ export interface FileRoutesByTo {
   '/admin/rgpd': typeof AuthenticatedAdminRgpdRoute
   '/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/admin/slack-import': typeof AuthenticatedAdminSlackImportRoute
+  '/admin/suivi-nda-uai': typeof AuthenticatedAdminSuiviNdaUaiRoute
   '/admin/taches-agence': typeof AuthenticatedAdminTachesAgenceRoute
   '/audits/$id': typeof AuthenticatedAuditsIdRoute
   '/dossiers/$id': typeof AuthenticatedDossiersIdRoute
@@ -665,6 +674,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/rgpd': typeof AuthenticatedAdminRgpdRoute
   '/_authenticated/admin/security': typeof AuthenticatedAdminSecurityRoute
   '/_authenticated/admin/slack-import': typeof AuthenticatedAdminSlackImportRoute
+  '/_authenticated/admin/suivi-nda-uai': typeof AuthenticatedAdminSuiviNdaUaiRoute
   '/_authenticated/admin/taches-agence': typeof AuthenticatedAdminTachesAgenceRoute
   '/_authenticated/audits/$id': typeof AuthenticatedAuditsIdRoute
   '/_authenticated/dossiers/$id': typeof AuthenticatedDossiersIdRoute
@@ -739,6 +749,7 @@ export interface FileRouteTypes {
     | '/admin/rgpd'
     | '/admin/security'
     | '/admin/slack-import'
+    | '/admin/suivi-nda-uai'
     | '/admin/taches-agence'
     | '/audits/$id'
     | '/dossiers/$id'
@@ -811,6 +822,7 @@ export interface FileRouteTypes {
     | '/admin/rgpd'
     | '/admin/security'
     | '/admin/slack-import'
+    | '/admin/suivi-nda-uai'
     | '/admin/taches-agence'
     | '/audits/$id'
     | '/dossiers/$id'
@@ -884,6 +896,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/rgpd'
     | '/_authenticated/admin/security'
     | '/_authenticated/admin/slack-import'
+    | '/_authenticated/admin/suivi-nda-uai'
     | '/_authenticated/admin/taches-agence'
     | '/_authenticated/audits/$id'
     | '/_authenticated/dossiers/$id'
@@ -1207,6 +1220,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminSlackImportRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/admin/suivi-nda-uai': {
+      id: '/_authenticated/admin/suivi-nda-uai'
+      path: '/admin/suivi-nda-uai'
+      fullPath: '/admin/suivi-nda-uai'
+      preLoaderRoute: typeof AuthenticatedAdminSuiviNdaUaiRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
     '/_authenticated/admin/taches-agence': {
       id: '/_authenticated/admin/taches-agence'
       path: '/admin/taches-agence'
@@ -1492,6 +1512,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRgpdRoute: typeof AuthenticatedAdminRgpdRoute
   AuthenticatedAdminSecurityRoute: typeof AuthenticatedAdminSecurityRoute
   AuthenticatedAdminSlackImportRoute: typeof AuthenticatedAdminSlackImportRoute
+  AuthenticatedAdminSuiviNdaUaiRoute: typeof AuthenticatedAdminSuiviNdaUaiRoute
   AuthenticatedAdminTachesAgenceRoute: typeof AuthenticatedAdminTachesAgenceRoute
   AuthenticatedAuditsIdRoute: typeof AuthenticatedAuditsIdRoute
   AuthenticatedDossiersIdRoute: typeof AuthenticatedDossiersIdRoute
@@ -1539,6 +1560,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRgpdRoute: AuthenticatedAdminRgpdRoute,
   AuthenticatedAdminSecurityRoute: AuthenticatedAdminSecurityRoute,
   AuthenticatedAdminSlackImportRoute: AuthenticatedAdminSlackImportRoute,
+  AuthenticatedAdminSuiviNdaUaiRoute: AuthenticatedAdminSuiviNdaUaiRoute,
   AuthenticatedAdminTachesAgenceRoute: AuthenticatedAdminTachesAgenceRoute,
   AuthenticatedAuditsIdRoute: AuthenticatedAuditsIdRoute,
   AuthenticatedDossiersIdRoute: AuthenticatedDossiersIdRoute,
