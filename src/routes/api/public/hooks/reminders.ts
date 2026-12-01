@@ -1,5 +1,6 @@
 import { requireCronAuth } from "@/lib/cron-auth";
 import { createFileRoute } from '@tanstack/react-router'
+import { formatRdvParis } from "@/lib/rdv";
 
 /**
  * Automatic reminder cron.
@@ -21,15 +22,6 @@ interface Sent {
 }
 
 const APP_URL = 'https://izisuivis.com'
-
-function frDate(iso: string) {
-  try {
-    return new Date(iso).toLocaleString('fr-FR', {
-      weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit',
-      timeZone: 'Europe/Paris',
-    })
-  } catch { return iso }
-}
 
 export const Route = createFileRoute('/api/public/hooks/reminders')({
   server: {
@@ -241,7 +233,7 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
                 const ok = await sendEmail(
                   'client-rdv-rappel',
                   email,
-                  { prenom, dateLabel: frDate(r.starts_at), delayLabel: w.label, guest: !r.client_id },
+                  { prenom, dateLabel: formatRdvParis(r.starts_at), delayLabel: w.label, guest: !r.client_id },
                   `reminder-${w.kind}-${r.id}`,
                 )
                 if (ok) {
@@ -257,7 +249,7 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
                     clientName: fullName || email || 'Client',
                     clientEmail: email,
                     rdvType: r.rdv_type,
-                    dateLabel: frDate(r.starts_at),
+                    dateLabel: formatRdvParis(r.starts_at),
                     delayLabel: w.label,
                     paymentUrl: r.payment_url,
                   },

@@ -19,7 +19,10 @@ export const RDV_TYPES = [
 
 export const RDV_PUBLIC_PATH = "/rdv";
 
-/** Créneaux du lundi au vendredi, débuts de 9 h à 17 h, fin au plus tard à 18 h (heure de Paris). */
+/**
+ * Créneaux 7 j/7, débuts de 9 h à 17 h, fin au plus tard à 18 h (heure de Paris).
+ * Le samedi et le dimanche, le rendez-vous se tient uniquement en distanciel.
+ */
 export const RDV_OPEN_HOUR = 9;
 export const RDV_CLOSE_HOUR = 18;
 
@@ -53,9 +56,17 @@ export function weekdayOf(ymd: string) {
   return new Date(`${ymd}T12:00:00Z`).getUTCDay();
 }
 
+/** Un rendez-vous du week-end (heure de Paris) se tient en distanciel. */
+export function rdvIsDistanciel(iso: string | Date) {
+  const wd = new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Paris", weekday: "short" }).format(new Date(iso));
+  return wd === "Sat" || wd === "Sun";
+}
+
+/** Date et heure de Paris, suivies de « en distanciel » le week-end. */
 export function formatRdvParis(iso: string | Date) {
-  return new Date(iso).toLocaleString("fr-FR", {
+  const label = new Date(iso).toLocaleString("fr-FR", {
     weekday: "long", day: "numeric", month: "long", year: "numeric",
     hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris",
   });
+  return rdvIsDistanciel(iso) ? `${label} — en distanciel` : label;
 }

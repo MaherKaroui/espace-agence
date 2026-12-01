@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import {
-  RDV_CLOSE_HOUR, RDV_OPEN_HOUR, findRdvType, formatRdvParis, parisDateTime, weekdayOf,
+  RDV_CLOSE_HOUR, RDV_OPEN_HOUR, findRdvType, formatRdvParis, parisDateTime,
 } from "@/lib/rdv";
 
 /**
@@ -24,8 +24,6 @@ async function db() {
 
 /** Heures de début libres (heure de Paris) pour ce jour et ce type de rendez-vous. */
 async function freeHours(date: string, minutes: number): Promise<number[]> {
-  const wd = weekdayOf(date);
-  if (wd === 0 || wd === 6) return [];
   const dayStart = parisDateTime(date, RDV_OPEN_HOUR);
   const dayEnd = parisDateTime(date, RDV_CLOSE_HOUR);
   const now = Date.now();

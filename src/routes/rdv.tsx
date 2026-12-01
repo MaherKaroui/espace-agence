@@ -1,14 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarDays, CheckCircle2, Clock, Loader2, Mail, ShieldCheck } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Loader2, Mail, ShieldCheck, Video } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Logo } from "@/components/logo";
-import { RDV_TYPES, findRdvType, parisDateTime, rdvDurationLabel, rdvTypeLabel, formatRdvParis } from "@/lib/rdv";
+import { RDV_TYPES, findRdvType, parisDateTime, rdvDurationLabel, rdvTypeLabel, formatRdvParis, weekdayOf } from "@/lib/rdv";
 import { getRdvAvailability, requestRdv } from "@/lib/rdv-public.functions";
 
 /** Prise de rendez-vous publique : aucun compte IZISuivis n'est nécessaire. */
@@ -23,7 +23,7 @@ export const Route = createFileRoute("/rdv")({
 });
 
 const WEEKS_SHOWN = 3;
-const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven"];
+const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
 
 function parisToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
@@ -35,18 +35,22 @@ function addDaysYmd(ymd: string, n: number) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Semaines du lundi au vendredi à partir de la semaine en cours ; les jours passés valent null. */
+/** Semaines du lundi au dimanche à partir de la semaine en cours ; les jours passés valent null. */
 function bookingWeeks(weeks: number) {
   const today = parisToday();
-  const wd = new Date(`${today}T12:00:00Z`).getUTCDay();
-  // Le week-end, on commence directement à la semaine suivante.
-  const monday = addDaysYmd(today, wd === 0 ? 1 : wd === 6 ? 2 : 1 - wd);
+  const wd = weekdayOf(today);
+  const monday = addDaysYmd(today, wd === 0 ? -6 : 1 - wd);
   return Array.from({ length: weeks }, (_, w) =>
-    Array.from({ length: 5 }, (_, i) => {
+    Array.from({ length: 7 }, (_, i) => {
       const ymd = addDaysYmd(monday, w * 7 + i);
       return ymd < today ? null : ymd;
     }),
   );
+}
+
+function isWeekend(ymd: string) {
+  const wd = weekdayOf(ymd);
+  return wd === 0 || wd === 6;
 }
 
 function monthLabel(ymd: string) {
@@ -125,6 +129,10 @@ function RdvPublicPage() {
               <span><strong className="font-medium">Du lundi au vendredi</strong>, de 9 h à 18 h</span>
             </li>
             <li className="flex gap-3">
+              <Video className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+              <span><strong className="font-medium">Samedi et dimanche</strong>, de 9 h à 18 h, en distanciel</span>
+            </li>
+            <li className="flex gap-3">
               <Mail className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
               <span>Confirmation envoyée <strong className="font-medium">par e-mail</strong>, avec un rappel la veille et 1 h avant</span>
             </li>
@@ -201,7 +209,7 @@ function RdvPublicPage() {
                       <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
                         <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Jour
                       </legend>
-                      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                      <div className="grid grid-cols-7 gap-1 sm:gap-2">
                         {WEEKDAYS.map((w) => (
                           <div key={w} className="pb-1 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">{w}</div>
                         ))}
@@ -213,13 +221,13 @@ function RdvPublicPage() {
                               key={d}
                               type="button"
                               aria-pressed={d === date}
-                              aria-label={new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
+                              aria-label={new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" }) + (isWeekend(d) ? ", en distanciel" : "")}
                               onClick={() => { setDate(d); setHour(null); setError(null); }}
                               className={
                                 "rounded-lg border py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold " +
                                 (d === date
                                   ? "border-primary bg-primary text-primary-foreground"
-                                  : "bg-background hover:border-gold hover:bg-gold/10")
+                                  : (isWeekend(d) ? "border-dashed bg-muted/40" : "bg-background") + " hover:border-gold hover:bg-gold/10")
                               }
                             >
                               <div className="text-base font-semibold leading-none sm:text-lg">{Number(d.slice(8))}</div>
@@ -228,6 +236,9 @@ function RdvPublicPage() {
                           ),
                         )}
                       </div>
+                      <p className="flex items-center gap-1.5 pt-1 text-xs text-muted-foreground">
+                        <Video className="h-3.5 w-3.5" aria-hidden="true" /> Le samedi et le dimanche, le rendez-vous a lieu en distanciel.
+                      </p>
                     </fieldset>
 
                     {date && (
@@ -235,6 +246,7 @@ function RdvPublicPage() {
                         <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
                           <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Heure
                           {type && <span className="font-normal text-muted-foreground">· durée {rdvDurationLabel(type.minutes)}</span>}
+                          {isWeekend(date) && <span className="font-normal text-muted-foreground">· en distanciel</span>}
                         </legend>
                         {availability.isLoading ? (
                           <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Recherche des créneaux…</div>

@@ -17,7 +17,7 @@ import {
 import { Check, X, CalendarClock, CalendarCog, Search, CreditCard, Link2, Copy, Send } from "lucide-react";
 import { sendTransactionalEmail } from "@/lib/email/send";
 import { APP_URL } from "@/lib/app-url";
-import { RDV_PUBLIC_PATH, formatRdvParis } from "@/lib/rdv";
+import { RDV_PUBLIC_PATH, formatRdvParis, rdvIsDistanciel } from "@/lib/rdv";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LoadingState, EmptyState, ErrorState } from "@/components/state-views";
 
@@ -331,6 +331,7 @@ function AdminRdv() {
                   <div className="text-xs text-muted-foreground">
                     Client : {clientName(r)}{clientEmail(r) && <> — {clientEmail(r)}</>}
                     {!r.client_id && <Badge variant="outline" className="ml-2 text-[10px]">Sans compte</Badge>}
+                    {rdvIsDistanciel(r.starts_at) && <Badge variant="outline" className="ml-2 text-[10px]">Distanciel</Badge>}
                   </div>
                   {r.notes && <div className="text-sm mt-1 text-muted-foreground">« {r.notes} »</div>}
                 </div>
@@ -389,7 +390,7 @@ function AdminRdv() {
                       <div className="min-w-0">
                         <div className="font-medium truncate">{clientName(r)}</div>
                         <div className="text-xs text-muted-foreground">
-                          → {fmtHour(r.ends_at)}{r.rdv_type && <> · {r.rdv_type}</>} {r.notes && <>· « {r.notes} »</>}
+                          → {fmtHour(r.ends_at)}{r.rdv_type && <> · {r.rdv_type}</>}{rdvIsDistanciel(r.starts_at) && <> · en distanciel</>} {r.notes && <>· « {r.notes} »</>}
                         </div>
                         {r.payment_url && <Badge variant="outline" className="mt-1 text-[10px]"><CreditCard className="h-3 w-3 mr-1" />Lien de paiement envoyé</Badge>}
                       </div>
