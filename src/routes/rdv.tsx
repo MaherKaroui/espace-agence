@@ -1,15 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { CalendarCheck, CheckCircle2, Loader2 } from "lucide-react";
+import { CalendarDays, CheckCircle2, Clock, Loader2, Mail, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Logo } from "@/components/logo";
-import { RDV_TYPES, findRdvType, parisDateTime, rdvDurationLabel, rdvTypeLabel, weekdayOf, formatRdvParis } from "@/lib/rdv";
+import { RDV_TYPES, findRdvType, parisDateTime, rdvDurationLabel, rdvTypeLabel, formatRdvParis } from "@/lib/rdv";
 import { getRdvAvailability, requestRdv } from "@/lib/rdv-public.functions";
 
 /** Prise de rendez-vous publique : aucun compte IZISuivis n'est nécessaire. */
@@ -23,34 +22,50 @@ export const Route = createFileRoute("/rdv")({
   component: RdvPublicPage,
 });
 
-const DAYS_SHOWN = 15;
+const WEEKS_SHOWN = 3;
+const WEEKDAYS = ["Lun", "Mar", "Mer", "Jeu", "Ven"];
 
 function parisToday() {
   return new Date().toLocaleDateString("en-CA", { timeZone: "Europe/Paris" });
 }
 
-function nextWorkingDays(count: number) {
-  const out: string[] = [];
-  const d = new Date(`${parisToday()}T12:00:00Z`);
-  while (out.length < count) {
-    const ymd = d.toISOString().slice(0, 10);
-    const wd = weekdayOf(ymd);
-    if (wd !== 0 && wd !== 6) out.push(ymd);
-    d.setUTCDate(d.getUTCDate() + 1);
-  }
-  return out;
+function addDaysYmd(ymd: string, n: number) {
+  const d = new Date(`${ymd}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + n);
+  return d.toISOString().slice(0, 10);
 }
 
-function dayLabel(ymd: string) {
-  const d = new Date(`${ymd}T12:00:00Z`);
-  return {
-    weekday: d.toLocaleDateString("fr-FR", { weekday: "short", timeZone: "UTC" }).replace(".", ""),
-    day: d.toLocaleDateString("fr-FR", { day: "numeric", month: "short", timeZone: "UTC" }).replace(".", ""),
-  };
+/** Semaines du lundi au vendredi à partir de la semaine en cours ; les jours passés valent null. */
+function bookingWeeks(weeks: number) {
+  const today = parisToday();
+  const wd = new Date(`${today}T12:00:00Z`).getUTCDay();
+  // Le week-end, on commence directement à la semaine suivante.
+  const monday = addDaysYmd(today, wd === 0 ? 1 : wd === 6 ? 2 : 1 - wd);
+  return Array.from({ length: weeks }, (_, w) =>
+    Array.from({ length: 5 }, (_, i) => {
+      const ymd = addDaysYmd(monday, w * 7 + i);
+      return ymd < today ? null : ymd;
+    }),
+  );
+}
+
+function monthLabel(ymd: string) {
+  return new Date(`${ymd}T12:00:00Z`).toLocaleDateString("fr-FR", { month: "short", timeZone: "UTC" }).replace(".", "");
+}
+
+function StepTitle({ n, children }: { n: number; children: React.ReactNode }) {
+  return (
+    <h2 className="flex items-center gap-3 font-display text-lg sm:text-xl">
+      <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-gold text-sm font-semibold text-gold-foreground font-sans">
+        {n}
+      </span>
+      {children}
+    </h2>
+  );
 }
 
 function RdvPublicPage() {
-  const days = useMemo(() => nextWorkingDays(DAYS_SHOWN), []);
+  const weeks = useMemo(() => bookingWeeks(WEEKS_SHOWN), []);
   const [prenom, setPrenom] = useState("");
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
@@ -84,153 +99,204 @@ function RdvPublicPage() {
   });
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const canSubmit = prenom.trim() && nom.trim() && emailOk && rdvType && date && hour !== null && !submit.isPending;
+  const contactOk = !!prenom.trim() && !!nom.trim() && emailOk;
+  const canSubmit = contactOk && !!rdvType && !!date && hour !== null && !submit.isPending;
   const type = findRdvType(rdvType);
+  const chosen = date && hour !== null ? formatRdvParis(parisDateTime(date, hour)) : null;
 
-  if (submit.data?.ok) {
-    return (
-      <Shell>
-        <div className="text-center space-y-4 py-6">
-          <CheckCircle2 className="h-12 w-12 text-emerald-600 mx-auto" />
-          <h1 className="font-display text-2xl">Demande envoyée</h1>
-          <p className="text-muted-foreground">
-            Merci {prenom}. Votre demande pour le {formatRdvParis(parisDateTime(date, hour!))} a bien été reçue.
-            Vous recevrez un e-mail de confirmation à <strong>{email}</strong> dès qu'elle sera validée.
-          </p>
-        </div>
-      </Shell>
-    );
-  }
-
-  return (
-    <Shell>
-      <form
-        className="space-y-6"
-        onSubmit={(e) => {
-          e.preventDefault();
-          setError(null);
-          if (canSubmit) submit.mutate();
-        }}
-      >
-        <div>
-          <h1 className="font-display text-2xl sm:text-3xl flex items-center gap-2">
-            <CalendarCheck className="h-7 w-7 text-gold" /> Prendre rendez-vous
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Du lundi au vendredi, de 9 h à 18 h. Votre demande est confirmée par e-mail.
-          </p>
-        </div>
-
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div className="space-y-2">
-            <Label htmlFor="rdv-prenom">Prénom</Label>
-            <Input id="rdv-prenom" autoComplete="given-name" required maxLength={80} value={prenom} onChange={(e) => setPrenom(e.target.value)} />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="rdv-nom">Nom</Label>
-            <Input id="rdv-nom" autoComplete="family-name" required maxLength={80} value={nom} onChange={(e) => setNom(e.target.value)} />
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="rdv-email">E-mail</Label>
-            <Input id="rdv-email" type="email" autoComplete="email" inputMode="email" required maxLength={200} value={email} onChange={(e) => setEmail(e.target.value)} />
-          </div>
-          <div className="space-y-2 sm:col-span-2">
-            <Label htmlFor="rdv-type">Type de rendez-vous</Label>
-            <Select value={rdvType} onValueChange={(v) => { setRdvType(v); setHour(null); }}>
-              <SelectTrigger id="rdv-type"><SelectValue placeholder="Choisissez dans la liste…" /></SelectTrigger>
-              <SelectContent>
-                {RDV_TYPES.map((t) => (
-                  <SelectItem key={t.label} value={t.label}>{rdvTypeLabel(t)}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
-        </div>
-
-        {/* Champ piège pour les robots, invisible pour les visiteurs. */}
-        <div aria-hidden="true" className="absolute -left-[9999px] h-0 overflow-hidden">
-          <label>Site web<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
-        </div>
-
-        <fieldset className="space-y-2" disabled={!rdvType}>
-          <legend className="text-sm font-medium">Jour {!rdvType && <span className="text-muted-foreground font-normal">— choisissez d'abord le type</span>}</legend>
-          <div className="flex gap-2 overflow-x-auto pb-1 -mx-1 px-1">
-            {days.map((d) => {
-              const l = dayLabel(d);
-              const active = d === date;
-              return (
-                <button
-                  key={d}
-                  type="button"
-                  aria-pressed={active}
-                  onClick={() => { setDate(d); setHour(null); setError(null); }}
-                  className={
-                    "shrink-0 rounded-md border px-3 py-2 text-center min-w-16 transition disabled:opacity-40 " +
-                    (active ? "border-primary bg-primary text-primary-foreground" : "hover:bg-gold/10")
-                  }
-                >
-                  <div className="text-xs uppercase">{l.weekday}</div>
-                  <div className="text-sm font-medium whitespace-nowrap">{l.day}</div>
-                </button>
-              );
-            })}
-          </div>
-        </fieldset>
-
-        {date && rdvType && (
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium">Heure {type && <span className="text-muted-foreground font-normal">— durée {rdvDurationLabel(type.minutes)}</span>}</legend>
-            {availability.isLoading ? (
-              <div className="text-sm text-muted-foreground flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> Recherche des créneaux…</div>
-            ) : availability.isError ? (
-              <div className="text-sm text-destructive">Impossible de charger les créneaux. <button type="button" className="underline" onClick={() => availability.refetch()}>Réessayer</button></div>
-            ) : hours.length === 0 ? (
-              <div className="text-sm text-muted-foreground">Plus de créneau libre ce jour-là, choisissez un autre jour.</div>
-            ) : (
-              <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                {hours.map((h) => (
-                  <button
-                    key={h}
-                    type="button"
-                    aria-pressed={hour === h}
-                    onClick={() => { setHour(h); setError(null); }}
-                    className={
-                      "rounded-md border py-2 text-sm font-medium transition " +
-                      (hour === h ? "border-primary bg-primary text-primary-foreground" : "hover:bg-gold/10 text-emerald-700 dark:text-emerald-400")
-                    }
-                  >
-                    {String(h).padStart(2, "0")}h00
-                  </button>
-                ))}
-              </div>
-            )}
-          </fieldset>
-        )}
-
-        <div className="space-y-2">
-          <Label htmlFor="rdv-message">Message <span className="text-muted-foreground font-normal">(facultatif)</span></Label>
-          <Textarea id="rdv-message" rows={3} maxLength={1000} value={message} onChange={(e) => setMessage(e.target.value)} />
-        </div>
-
-        {error && <div role="alert" className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</div>}
-
-        <Button type="submit" className="w-full" size="lg" disabled={!canSubmit}>
-          {submit.isPending ? <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Envoi…</> : "Envoyer ma demande"}
-        </Button>
-      </form>
-    </Shell>
-  );
-}
-
-function Shell({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen bg-background">
-      <div className="border-b bg-card">
-        <div className="mx-auto max-w-2xl px-4 py-4"><Logo /></div>
+      <div className="mx-auto grid max-w-6xl lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-10 lg:px-8 lg:py-12">
+        <aside className="bg-primary px-5 py-8 text-primary-foreground sm:px-8 lg:sticky lg:top-12 lg:self-start lg:rounded-2xl lg:p-10">
+          <div className="flex items-center gap-3">
+            <Logo size={44} className="rounded-lg ring-1 ring-white/20" />
+            <div>
+              <div className="font-display text-xl leading-tight">IZI Business</div>
+              <div className="text-sm text-primary-foreground/70">Cabinet d'affaires — marché de la formation</div>
+            </div>
+          </div>
+          <h1 className="mt-6 lg:mt-8 font-display text-3xl leading-tight sm:text-4xl">Prendre rendez-vous</h1>
+          <p className="mt-3 max-w-md text-primary-foreground/80">
+            Choisissez le motif et le créneau qui vous conviennent. Aucun compte n'est nécessaire.
+          </p>
+          <ul className="mt-6 space-y-3 text-sm lg:mt-8 lg:space-y-4">
+            <li className="flex gap-3">
+              <Clock className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+              <span><strong className="font-medium">Du lundi au vendredi</strong>, de 9 h à 18 h</span>
+            </li>
+            <li className="flex gap-3">
+              <Mail className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+              <span>Confirmation envoyée <strong className="font-medium">par e-mail</strong>, avec un rappel la veille et 1 h avant</span>
+            </li>
+            <li className="hidden gap-3 sm:flex">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-gold" aria-hidden="true" />
+              <span>Vos informations servent uniquement à organiser le rendez-vous</span>
+            </li>
+          </ul>
+        </aside>
+
+        <main className="px-4 py-6 sm:px-8 lg:px-0 lg:py-0">
+          {submit.data?.ok ? (
+            <div className="rounded-2xl border bg-card p-6 text-center shadow-sm sm:p-10">
+              <CheckCircle2 className="mx-auto h-14 w-14 text-emerald-600" aria-hidden="true" />
+              <h2 className="mt-4 font-display text-2xl">Demande envoyée</h2>
+              <p className="mx-auto mt-3 max-w-md text-muted-foreground">
+                Merci {prenom}. Votre demande pour le <strong className="text-foreground">{chosen}</strong> est bien
+                reçue. Vous recevrez la confirmation à <strong className="text-foreground">{email}</strong>.
+              </p>
+            </div>
+          ) : (
+            <form
+              className="relative space-y-8 rounded-2xl border bg-card p-5 shadow-sm sm:p-8"
+              onSubmit={(e) => {
+                e.preventDefault();
+                setError(null);
+                if (canSubmit) submit.mutate();
+              }}
+            >
+              <section className="space-y-4">
+                <StepTitle n={1}>Vos coordonnées</StepTitle>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rdv-prenom">Prénom</Label>
+                    <Input id="rdv-prenom" autoComplete="given-name" required maxLength={80} className="h-11" value={prenom} onChange={(e) => setPrenom(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rdv-nom">Nom</Label>
+                    <Input id="rdv-nom" autoComplete="family-name" required maxLength={80} className="h-11" value={nom} onChange={(e) => setNom(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <Label htmlFor="rdv-email">E-mail</Label>
+                    <Input id="rdv-email" type="email" autoComplete="email" inputMode="email" required maxLength={200} className="h-11" placeholder="vous@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                </div>
+              </section>
+
+              {/* Champ piège pour les robots, invisible pour les visiteurs. */}
+              <div aria-hidden="true" className="pointer-events-none absolute left-0 top-0 h-px w-px overflow-hidden opacity-0">
+                <label>Site web<input tabIndex={-1} autoComplete="off" value={website} onChange={(e) => setWebsite(e.target.value)} /></label>
+              </div>
+
+              <section className="space-y-4 border-t pt-8">
+                <StepTitle n={2}>Votre rendez-vous</StepTitle>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rdv-type">Type de rendez-vous</Label>
+                  <Select value={rdvType} onValueChange={(v) => { setRdvType(v); setHour(null); setError(null); }}>
+                    <SelectTrigger id="rdv-type" className="h-11"><SelectValue placeholder="Choisissez dans la liste" /></SelectTrigger>
+                    <SelectContent>
+                      {RDV_TYPES.map((t) => (
+                        <SelectItem key={t.label} value={t.label}>{rdvTypeLabel(t)}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                {!rdvType ? (
+                  <p className="rounded-lg border border-dashed px-4 py-6 text-center text-sm text-muted-foreground">
+                    Choisissez le type de rendez-vous pour voir les jours disponibles.
+                  </p>
+                ) : (
+                  <>
+                    <fieldset className="min-w-0 space-y-2">
+                      <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
+                        <CalendarDays className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Jour
+                      </legend>
+                      <div className="grid grid-cols-5 gap-1.5 sm:gap-2">
+                        {WEEKDAYS.map((w) => (
+                          <div key={w} className="pb-1 text-center text-xs font-medium uppercase tracking-wide text-muted-foreground">{w}</div>
+                        ))}
+                        {weeks.flat().map((d, i) =>
+                          d === null ? (
+                            <div key={`past-${i}`} aria-hidden="true" />
+                          ) : (
+                            <button
+                              key={d}
+                              type="button"
+                              aria-pressed={d === date}
+                              aria-label={new Date(`${d}T12:00:00Z`).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" })}
+                              onClick={() => { setDate(d); setHour(null); setError(null); }}
+                              className={
+                                "rounded-lg border py-2 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold " +
+                                (d === date
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "bg-background hover:border-gold hover:bg-gold/10")
+                              }
+                            >
+                              <div className="text-base font-semibold leading-none sm:text-lg">{Number(d.slice(8))}</div>
+                              <div className={"mt-1 text-[11px] " + (d === date ? "text-primary-foreground/80" : "text-muted-foreground")}>{monthLabel(d)}</div>
+                            </button>
+                          ),
+                        )}
+                      </div>
+                    </fieldset>
+
+                    {date && (
+                      <fieldset className="min-w-0 space-y-2">
+                        <legend className="mb-2 flex items-center gap-2 text-sm font-medium">
+                          <Clock className="h-4 w-4 text-muted-foreground" aria-hidden="true" /> Heure
+                          {type && <span className="font-normal text-muted-foreground">· durée {rdvDurationLabel(type.minutes)}</span>}
+                        </legend>
+                        {availability.isLoading ? (
+                          <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="h-4 w-4 animate-spin" /> Recherche des créneaux…</div>
+                        ) : availability.isError ? (
+                          <div className="text-sm text-destructive">Impossible de charger les créneaux. <button type="button" className="underline" onClick={() => availability.refetch()}>Réessayer</button></div>
+                        ) : hours.length === 0 ? (
+                          <p className="rounded-lg bg-muted px-4 py-3 text-sm text-muted-foreground">Plus de créneau libre ce jour-là, choisissez un autre jour.</p>
+                        ) : (
+                          <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                            {hours.map((h) => (
+                              <button
+                                key={h}
+                                type="button"
+                                aria-pressed={hour === h}
+                                onClick={() => { setHour(h); setError(null); }}
+                                className={
+                                  "h-11 rounded-lg border text-sm font-semibold tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold " +
+                                  (hour === h
+                                    ? "border-primary bg-primary text-primary-foreground"
+                                    : "bg-background hover:border-gold hover:bg-gold/10")
+                                }
+                              >
+                                {String(h).padStart(2, "0")}:00
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </fieldset>
+                    )}
+                  </>
+                )}
+              </section>
+
+              <section className="space-y-4 border-t pt-8">
+                <StepTitle n={3}>Confirmation</StepTitle>
+                <div className="space-y-1.5">
+                  <Label htmlFor="rdv-message">Message <span className="font-normal text-muted-foreground">(facultatif)</span></Label>
+                  <Textarea id="rdv-message" rows={3} maxLength={1000} placeholder="Précisez votre besoin si vous le souhaitez" value={message} onChange={(e) => setMessage(e.target.value)} />
+                </div>
+
+                {type && chosen && (
+                  <div className="rounded-lg border border-gold/40 bg-gold/10 px-4 py-3 text-sm">
+                    <div className="font-medium">{type.label} · {rdvDurationLabel(type.minutes)}</div>
+                    <div className="text-muted-foreground first-letter:uppercase">{chosen}</div>
+                  </div>
+                )}
+
+                {error && <div role="alert" className="rounded-lg border border-destructive/30 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
+
+                <Button type="submit" size="lg" className="h-12 w-full text-base" disabled={!canSubmit}>
+                  {submit.isPending ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Envoi…</> : "Envoyer ma demande"}
+                </Button>
+                {!canSubmit && !submit.isPending && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    {!contactOk ? "Renseignez vos coordonnées" : !rdvType ? "Choisissez le type de rendez-vous" : !date ? "Choisissez un jour" : "Choisissez une heure"} pour envoyer la demande.
+                  </p>
+                )}
+              </section>
+            </form>
+          )}
+        </main>
       </div>
-      <main className="mx-auto max-w-2xl px-4 py-6 sm:py-10">
-        <Card className="p-4 sm:p-6 relative">{children}</Card>
-      </main>
     </div>
   );
 }
