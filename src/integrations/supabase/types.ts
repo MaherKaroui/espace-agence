@@ -563,6 +563,58 @@ export type Database = {
           },
         ]
       }
+      client_prestations: {
+        Row: {
+          author_id: string
+          client_id: string
+          created_at: string
+          date_realisation: string
+          detail: string | null
+          dossier_id: string | null
+          id: string
+          libelle: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          author_id: string
+          client_id: string
+          created_at?: string
+          date_realisation?: string
+          detail?: string | null
+          dossier_id?: string | null
+          id?: string
+          libelle: string
+          updated_at?: string
+        }
+        Update: {
+          author_id?: string
+          client_id?: string
+          created_at?: string
+          date_realisation?: string
+          detail?: string | null
+          dossier_id?: string | null
+          id?: string
+          libelle?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "client_prestations_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "client_prestations_dossier_id_fkey"
+            columns: ["dossier_id"]
+            isOneToOne: false
+            referencedRelation: "dossiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       consents: {
         Row: {
           accepted_at: string
