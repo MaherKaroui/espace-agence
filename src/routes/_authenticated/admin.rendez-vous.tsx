@@ -20,6 +20,7 @@ import { APP_URL } from "@/lib/app-url";
 import { RDV_PUBLIC_PATH, formatRdvParis, rdvIsDistanciel } from "@/lib/rdv";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 import { LoadingState, EmptyState, ErrorState } from "@/components/state-views";
+import { RdvCalendar, getRdvStatusStyle } from "@/components/rdv-calendar";
 
 
 export const Route = createFileRoute("/_authenticated/admin/rendez-vous")({
@@ -235,17 +236,24 @@ function AdminRdv() {
     return name.includes(s) || email.includes(s);
   };
 
+  const filteredRdvs = rdvs.filter(matches);
+  const rdvById = new Map(rdvs.map((r) => [r.id, r]));
+  const calendarItems = filteredRdvs.map((r) => ({
+    ...r,
+    clientName: clientName(r),
+    clientEmail: clientEmail(r),
+  }));
   const pending = rdvs.filter((r) => r.status === "en_attente").filter(matches);
   const upcoming = rdvs.filter((r) => r.status === "confirme" && new Date(r.starts_at) >= new Date()).filter(matches);
   const history = rdvs.filter((r) => !(r.status === "en_attente") && !(r.status === "confirme" && new Date(r.starts_at) >= new Date())).filter(matches);
 
 
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleString("fr-FR", { weekday: "short", day: "2-digit", month: "long", hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   const fmtHour = (iso: string) =>
-    new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+    new Date(iso).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Paris" });
   const fmtDay = (iso: string) =>
-    new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric" });
+    new Date(iso).toLocaleDateString("fr-FR", { weekday: "long", day: "2-digit", month: "long", year: "numeric", timeZone: "Europe/Paris" });
 
 
   const statusLabel = (s: string) =>
@@ -314,10 +322,33 @@ function AdminRdv() {
         </Select>
       </div>
 
+      <RdvCalendar
+        rdvs={calendarItems}
+        busy={decide.isPending}
+        onAccept={(id) => {
+          const r = rdvById.get(id);
+          if (r) { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }
+        }}
+        onRefuse={(id) => {
+          const r = rdvById.get(id);
+          if (r) decide.mutate({ rdv: r, status: "refuse" });
+        }}
+        onReschedule={(id) => {
+          const r = rdvById.get(id);
+          if (r) openReschedule(r);
+        }}
+        onPayment={(id) => {
+          const r = rdvById.get(id);
+          if (r) { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }
+        }}
+      />
 
 
       <section>
-        <h2 className="font-medium mb-3">En attente ({pending.length})</h2>
+        <h2 className="font-medium mb-3 flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-warning" />
+          En attente ({pending.length})
+        </h2>
         {isLoading ? (
           <LoadingState label="Chargement des rendez-vous…" />
         ) : pending.length === 0 ? (
@@ -325,13 +356,13 @@ function AdminRdv() {
         ) : (
           <div className="grid gap-2">
             {pending.map((r) => (
-              <Card key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+              <Card key={r.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
                 <div className="min-w-0">
                   <div className="font-medium">{fmt(r.starts_at)}{r.rdv_type && <> · {r.rdv_type}</>}</div>
                   <div className="text-xs text-muted-foreground">
                     Client : {clientName(r)}{clientEmail(r) && <> — {clientEmail(r)}</>}
                     {!r.client_id && <Badge variant="outline" className="ml-2 text-[10px]">Sans compte</Badge>}
-                    {rdvIsDistanciel(r.starts_at) && <Badge variant="outline" className="ml-2 text-[10px]">Distanciel</Badge>}
+                    {rdvIsDistanciel(r.starts_at) && <Badge variant="outline" className="ml-2 text-[10px] bg-info/10 text-foreground border-info/30">Distanciel</Badge>}
                   </div>
                   {r.notes && <div className="text-sm mt-1 text-muted-foreground">« {r.notes} »</div>}
                 </div>
@@ -371,7 +402,10 @@ function AdminRdv() {
       </section>
 
       <section>
-        <h2 className="font-medium mb-3">Rendez-vous confirmés à venir ({upcoming.length})</h2>
+        <h2 className="font-medium mb-3 flex items-center gap-2">
+          <span className="h-2.5 w-2.5 rounded-full bg-success" />
+          Rendez-vous confirmés à venir ({upcoming.length})
+        </h2>
         {upcoming.length === 0 ? (
           <EmptyState icon={CalendarClock} title="Aucun rendez-vous à venir" description="Les rendez-vous acceptés apparaîtront ici, groupés par jour." />
         ) : (
@@ -382,9 +416,9 @@ function AdminRdv() {
                   {fmtDay(g.day)} · {g.items.length} RDV
                 </div>
                 {g.items.map((r) => (
-                  <Card key={r.id} className="p-4 flex flex-wrap items-center justify-between gap-3">
+                  <Card key={r.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
                     <div className="flex items-center gap-3 min-w-0">
-                      <div className="rounded-md bg-primary/10 text-primary px-3 py-2 text-sm font-semibold shrink-0">
+                      <div className={`rounded-md px-3 py-2 text-sm font-semibold shrink-0 ${getRdvStatusStyle(r.status).timeBox}`}>
                         {fmtHour(r.starts_at)}
                       </div>
                       <div className="min-w-0">
@@ -432,14 +466,20 @@ function AdminRdv() {
 
       {history.length > 0 && (
         <section>
-          <h2 className="font-medium mb-3">Historique</h2>
+          <h2 className="font-medium mb-3 flex items-center gap-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-muted-foreground" />
+            Historique
+          </h2>
           <div className="grid gap-2">
-            {history.map((r) => (
-              <Card key={r.id} className="p-3 flex items-center justify-between text-sm">
-                <span>{fmt(r.starts_at)} — {clientName(r)}</span>
-                <Badge variant="outline" className="text-xs">{statusLabel(r.status)}</Badge>
-              </Card>
-            ))}
+            {history.map((r) => {
+              const st = getRdvStatusStyle(r.status);
+              return (
+                <Card key={r.id} className={`p-3 flex items-center justify-between text-sm ${st.cardAccent}`}>
+                  <span>{fmt(r.starts_at)} — {clientName(r)}</span>
+                  <Badge variant="outline" className={`text-xs ${st.badge}`}>{statusLabel(r.status)}</Badge>
+                </Card>
+              );
+            })}
           </div>
         </section>
       )}
