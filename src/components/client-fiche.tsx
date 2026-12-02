@@ -63,7 +63,7 @@ export function ClientFiche({ clientId, dossiers }: { clientId: string; dossiers
         .order("starts_at", { ascending: true })).data ?? [],
   });
 
-  const { data: prestations = [], error: prestationsError } = useQuery({
+  const { data: prestations = [] } = useQuery({
     queryKey: ["client-prestations", clientId],
     queryFn: async () => {
       const { data, error } = await (supabase as any).from("client_prestations")
@@ -256,11 +256,6 @@ export function ClientFiche({ clientId, dossiers }: { clientId: string; dossiers
 
       <div className="mt-5 pt-4 border-t space-y-2">
         <div className="text-sm font-medium">Ajouter une prestation réalisée</div>
-        {prestationsError && (
-          <p className="text-xs text-destructive">
-            L'ajout manuel sera disponible une fois la base mise à jour (publication Lovable).
-          </p>
-        )}
         <div className="grid gap-2 md:grid-cols-[1fr_160px_220px]">
           <Input
             placeholder="Ex. Site internet livré, accompagnement audit initial, BPF 2025 déposé…"
