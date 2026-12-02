@@ -322,28 +322,6 @@ function AdminRdv() {
         </Select>
       </div>
 
-      <RdvCalendar
-        rdvs={calendarItems}
-        busy={decide.isPending}
-        onAccept={(id) => {
-          const r = rdvById.get(id);
-          if (r) { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }
-        }}
-        onRefuse={(id) => {
-          const r = rdvById.get(id);
-          if (r) decide.mutate({ rdv: r, status: "refuse" });
-        }}
-        onReschedule={(id) => {
-          const r = rdvById.get(id);
-          if (r) openReschedule(r);
-        }}
-        onPayment={(id) => {
-          const r = rdvById.get(id);
-          if (r) { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }
-        }}
-      />
-
-
       <section>
         <h2 className="font-medium mb-3 flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-warning" />
@@ -463,6 +441,27 @@ function AdminRdv() {
           </div>
         )}
       </section>
+
+      <RdvCalendar
+        rdvs={calendarItems}
+        busy={decide.isPending}
+        onAccept={(id) => {
+          const r = rdvById.get(id);
+          if (r) { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }
+        }}
+        onRefuse={(id) => {
+          const r = rdvById.get(id);
+          if (r) decide.mutate({ rdv: r, status: "refuse" });
+        }}
+        onReschedule={(id) => {
+          const r = rdvById.get(id);
+          if (r) openReschedule(r);
+        }}
+        onPayment={(id) => {
+          const r = rdvById.get(id);
+          if (r) { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }
+        }}
+      />
 
       {history.length > 0 && (
         <section>
