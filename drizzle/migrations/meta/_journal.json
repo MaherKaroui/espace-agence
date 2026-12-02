@@ -43,6 +43,13 @@
       "when": 1796206577980,
       "tag": "0005_restrict_poles_select_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796208823894,
+      "tag": "0006_client_prestations",
+      "breakpoints": true
     }
   ]
 }

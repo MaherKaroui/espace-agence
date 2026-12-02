@@ -27,6 +27,7 @@ function docTypeLabel(key: string | null | undefined): string | null {
 
 import { RelanceButton } from "@/components/relance-button";
 import { SlackClientHistory } from "@/components/slack-client-history";
+import { ClientFiche } from "@/components/client-fiche";
 
 
 import {
@@ -497,6 +498,8 @@ function ClientDetail() {
         </div>
         <p className="text-xs text-muted-foreground/70 mt-1">Docs déposés : {docsCount}</p>
       </Card>
+
+      <ClientFiche clientId={id} dossiers={dossiers as any[]} />
 
       <Card className="p-6">
         <div className="flex items-center gap-2 mb-3">
