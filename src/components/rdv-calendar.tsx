@@ -145,46 +145,51 @@ export function RdvCalendar({ rdvs, busy, onAccept, onRefuse, onReschedule, onPa
 
   return (
     <Card className="overflow-hidden border-primary/15">
-      <div className="p-3 sm:p-4 border-b bg-gradient-to-r from-primary/8 via-gold/12 to-info/10 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
-          <CalendarDays className="h-5 w-5 text-primary shrink-0" />
-          <Button variant="outline" size="icon" className="h-8 w-8 bg-card" onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Mois précédent">
+      <div className="p-3 sm:p-4 border-b bg-gradient-to-r from-primary/8 via-gold/12 to-info/10 flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-2 sm:flex sm:items-center">
+          <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 shrink-0 bg-card" onClick={() => setCursor(new Date(year, month - 1, 1))} aria-label="Mois précédent">
             <ChevronLeft className="h-4 w-4" />
           </Button>
-          <span className="capitalize font-display text-base sm:text-lg font-semibold min-w-[120px] sm:min-w-[148px] text-center">
-            {monthLabel}
-          </span>
-          <Button variant="outline" size="icon" className="h-8 w-8 bg-card" onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Mois suivant">
+          <div className="flex min-w-0 items-center justify-center gap-1.5 sm:min-w-[168px]">
+            <CalendarDays className="h-4 w-4 sm:h-5 sm:w-5 text-primary shrink-0" />
+            <span className="capitalize font-display text-base sm:text-lg font-semibold truncate">
+              {monthLabel}
+            </span>
+          </div>
+          <Button variant="outline" size="icon" className="h-10 w-10 sm:h-8 sm:w-8 shrink-0 bg-card" onClick={() => setCursor(new Date(year, month + 1, 1))} aria-label="Mois suivant">
             <ChevronRight className="h-4 w-4" />
           </Button>
-          <Button variant="secondary" size="sm" onClick={jumpToday}>Aujourd'hui</Button>
+          <Button variant="secondary" size="sm" className="hidden sm:inline-flex" onClick={jumpToday}>Aujourd'hui</Button>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5 text-xs">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
+          <Button variant="secondary" size="sm" className="sm:hidden w-full" onClick={jumpToday}>Revenir à aujourd'hui</Button>
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] sm:text-xs">
           {(["confirme", "en_attente", "refuse", "annule"] as const).map((k) => {
             const st = RDV_STATUS_STYLES[k];
             return (
-              <span key={k} className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium ${st.badge}`}>
-                <span className={`h-2 w-2 rounded-full ${st.dot}`} />
+              <span key={k} className={`inline-flex items-center gap-1 rounded-full border px-2 sm:px-2.5 py-0.5 font-medium ${st.badge}`}>
+                <span className={`h-1.5 w-1.5 sm:h-2 sm:w-2 rounded-full shrink-0 ${st.dot}`} />
                 {st.label} ({monthCounts[k]})
               </span>
             );
           })}
+          </div>
         </div>
       </div>
 
-      <div className="p-2 sm:p-3">
-        <div className="grid grid-cols-7 gap-1 text-xs mb-1">
+      <div className="p-1.5 sm:p-3">
+        <div className="grid grid-cols-7 gap-0.5 sm:gap-1 text-[11px] sm:text-xs mb-1">
           {["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"].map((d, i) => (
-            <div key={d} className={`py-1.5 text-center font-semibold rounded-md ${i >= 5 ? "text-info bg-info/8" : "text-muted-foreground"}`}>
+            <div key={d} className={`py-1 sm:py-1.5 text-center font-semibold rounded-md ${i >= 5 ? "text-info bg-info/8" : "text-muted-foreground"}`}>
               {d}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-1">
+        <div className="grid grid-cols-7 gap-0.5 sm:gap-1">
           {Array.from({ length: firstWeekday }).map((_, i) => (
-            <div key={`pad-${i}`} className="rounded-lg bg-muted/20 min-h-[54px] sm:min-h-[92px]" />
+            <div key={`pad-${i}`} className="rounded-lg bg-muted/20 min-h-[48px] sm:min-h-[92px]" />
           ))}
 
           {Array.from({ length: daysInMonth }, (_, idx) => {
@@ -213,28 +218,29 @@ export function RdvCalendar({ rdvs, busy, onAccept, onRefuse, onReschedule, onPa
               <button
                 key={ymd}
                 type="button"
+                aria-label={`${day} ${monthLabel}, ${list.length} rendez-vous`}
+                aria-pressed={isSelected}
                 onClick={() => setSelectedYmd(isSelected ? null : ymd)}
-                className={`text-left rounded-lg border p-1 sm:p-1.5 min-h-[54px] sm:min-h-[92px] flex flex-col gap-1 transition-colors ${dayTone}`}
+                className={`rounded-lg border p-1 sm:p-1.5 min-h-[48px] sm:min-h-[92px] flex flex-col items-center justify-between sm:items-stretch sm:justify-start gap-1 text-center sm:text-left transition-colors ${dayTone}`}
               >
-                <div className="flex items-center justify-between gap-1">
+                <div className="flex items-center justify-center sm:justify-between gap-1 w-full">
                   <span className={`text-xs font-semibold inline-flex items-center justify-center h-6 w-6 rounded-full ${isToday ? "bg-primary text-primary-foreground" : "text-foreground"}`}>
                     {day}
                   </span>
                   {list.length > 0 && (
-                    <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-background/80 border text-foreground">
+                    <span className="hidden sm:inline-flex text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-background/80 border text-foreground">
                       {list.length}
                     </span>
                   )}
                 </div>
 
                 {/* Pastilles compactes sur mobile */}
-                {list.length > 0 && (
-                  <div className="flex flex-wrap gap-1 sm:hidden mt-auto">
-                    {list.slice(0, 4).map((r) => (
-                      <span key={r.id} className={`h-2 w-2 rounded-full ${getRdvStatusStyle(r.status).dot}`} />
-                    ))}
-                  </div>
-                )}
+                <div className="flex items-center justify-center gap-0.5 min-h-[8px] sm:hidden">
+                  {list.slice(0, 3).map((r) => (
+                    <span key={r.id} className={`h-1.5 w-1.5 rounded-full ${getRdvStatusStyle(r.status).dot}`} />
+                  ))}
+                  {list.length > 3 && <span className="text-[9px] leading-none font-bold text-muted-foreground">+</span>}
+                </div>
 
                 {/* Étiquettes horaires détaillées sur tablette et bureau */}
                 <div className="hidden sm:flex flex-col gap-1 w-full min-w-0">
@@ -256,15 +262,20 @@ export function RdvCalendar({ rdvs, busy, onAccept, onRefuse, onReschedule, onPa
             );
           })}
         </div>
+        {!selectedYmd && (
+          <p className="sm:hidden text-[11px] text-muted-foreground text-center pt-2">
+            Touchez un jour pour afficher ses rendez-vous.
+          </p>
+        )}
       </div>
 
       {selectedYmd && (
         <div className="border-t bg-muted/25 p-3 sm:p-4 space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="font-medium text-sm">
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+            <div className="font-medium text-sm min-w-0">
               <span className="inline-block first-letter:uppercase">{formatYmdLong(selectedYmd)}</span> · {selectedRdvs.length} rendez-vous
             </div>
-            <Button variant="ghost" size="sm" onClick={() => setSelectedYmd(null)}>Fermer</Button>
+            <Button variant="ghost" size="sm" className="shrink-0" onClick={() => setSelectedYmd(null)}>Fermer</Button>
           </div>
 
           {selectedRdvs.length === 0 ? (
@@ -274,44 +285,44 @@ export function RdvCalendar({ rdvs, busy, onAccept, onRefuse, onReschedule, onPa
               {selectedRdvs.map((r) => {
                 const st = getRdvStatusStyle(r.status);
                 return (
-                  <div key={r.id} className={`rounded-lg border bg-card p-3 flex flex-wrap items-center justify-between gap-3 ${st.cardAccent}`}>
-                    <div className="flex items-center gap-3 min-w-0">
-                      <div className={`rounded-md px-2.5 py-1.5 text-xs font-semibold shrink-0 ${st.timeBox}`}>
+                  <div key={r.id} className={`rounded-lg border bg-card p-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 sm:gap-3 ${st.cardAccent}`}>
+                    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 min-w-0">
+                      <div className={`self-start sm:self-auto rounded-md px-2.5 py-1 text-xs font-semibold shrink-0 ${st.timeBox}`}>
                         {parisHour(r.starts_at)} – {parisHour(r.ends_at)}
                       </div>
                       <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="font-medium text-sm truncate">{r.clientName}</span>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="font-medium text-sm break-words">{r.clientName}</span>
                           <Badge variant="outline" className={`text-[11px] ${st.badge}`}>{st.label}</Badge>
                           {rdvIsDistanciel(r.starts_at) && <Badge variant="outline" className="text-[10px] bg-info/10 text-foreground border-info/30">Distanciel</Badge>}
                         </div>
-                        <div className="text-xs text-muted-foreground truncate">
+                        <div className="text-xs text-muted-foreground break-words mt-0.5">
                           {r.rdv_type ?? "Rendez-vous"}{r.clientEmail && <> · {r.clientEmail}</>}
                         </div>
-                        {r.notes && <div className="text-xs text-muted-foreground mt-0.5">« {r.notes} »</div>}
+                        {r.notes && <div className="text-xs text-muted-foreground mt-0.5 break-words">« {r.notes} »</div>}
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap gap-1.5">
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-1.5 w-full sm:w-auto">
                       {r.status === "en_attente" && (
                         <>
-                          <Button size="sm" variant="outline" disabled={busy} onClick={() => onRefuse(r.id)}>
+                          <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => onRefuse(r.id)}>
                             <X className="h-3.5 w-3.5 mr-1" /> Refuser
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => onReschedule(r.id)}>
+                          <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onReschedule(r.id)}>
                             <CalendarCog className="h-3.5 w-3.5 mr-1" /> Replanifier
                           </Button>
-                          <Button size="sm" disabled={busy} onClick={() => onAccept(r.id)}>
+                          <Button size="sm" className="col-span-2 sm:col-span-1 w-full sm:w-auto" disabled={busy} onClick={() => onAccept(r.id)}>
                             <Check className="h-3.5 w-3.5 mr-1" /> Accepter
                           </Button>
                         </>
                       )}
                       {r.status === "confirme" && (
                         <>
-                          <Button size="sm" variant="outline" onClick={() => onPayment(r.id)}>
+                          <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onPayment(r.id)}>
                             <CreditCard className="h-3.5 w-3.5 mr-1" /> {r.payment_url ? "Paiement" : "Ajouter un paiement"}
                           </Button>
-                          <Button size="sm" variant="outline" onClick={() => onReschedule(r.id)}>
+                          <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => onReschedule(r.id)}>
                             <CalendarCog className="h-3.5 w-3.5 mr-1" /> Replanifier
                           </Button>
                         </>

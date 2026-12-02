@@ -278,26 +278,26 @@ function AdminRdv() {
     <div className="space-y-6">
       <Breadcrumbs items={[{ label: "Administration" }, { label: "Rendez-vous" }]} />
       <div>
-        <h1 className="font-display text-3xl flex items-center gap-2">
-          <CalendarClock className="h-7 w-7 text-gold" /> Demandes de rendez-vous
+        <h1 className="font-display text-2xl sm:text-3xl flex items-center gap-2">
+          <CalendarClock className="h-6 w-6 sm:h-7 sm:w-7 text-gold shrink-0" /> Demandes de rendez-vous
         </h1>
-        <p className="text-muted-foreground mt-1">Acceptez, refusez ou replanifiez les créneaux demandés, avec ou sans lien de paiement.</p>
+        <p className="text-sm sm:text-base text-muted-foreground mt-1">Acceptez, refusez ou replanifiez les créneaux demandés, avec ou sans lien de paiement.</p>
       </div>
 
-      <Card className="p-4 space-y-3">
-        <div className="flex items-center gap-2 font-medium">
-          <Link2 className="h-4 w-4 text-gold" /> Lien de prise de rendez-vous (sans compte)
+      <Card className="p-3 sm:p-4 space-y-3">
+        <div className="flex items-center gap-2 font-medium text-sm sm:text-base">
+          <Link2 className="h-4 w-4 text-gold shrink-0" /> Lien de prise de rendez-vous (sans compte)
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Input readOnly value={BOOKING_URL} className="flex-1 min-w-56" onFocus={(e) => e.currentTarget.select()} aria-label="Lien de prise de rendez-vous" />
-          <Button variant="outline" onClick={copyLink}><Copy className="h-4 w-4 mr-1" /> Copier</Button>
+        <div className="flex flex-col sm:flex-row gap-2">
+          <Input readOnly value={BOOKING_URL} className="flex-1 min-w-0" onFocus={(e) => e.currentTarget.select()} aria-label="Lien de prise de rendez-vous" />
+          <Button variant="outline" className="w-full sm:w-auto shrink-0" onClick={copyLink}><Copy className="h-4 w-4 mr-1" /> Copier</Button>
         </div>
         <form
-          className="flex flex-wrap gap-2"
+          className="flex flex-col sm:flex-row gap-2"
           onSubmit={(e) => { e.preventDefault(); if (inviteEmail.trim()) invite.mutate(inviteEmail); }}
         >
-          <Input type="email" required placeholder="E-mail du destinataire" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="flex-1 min-w-56" aria-label="E-mail du destinataire" />
-          <Button type="submit" disabled={invite.isPending}><Send className="h-4 w-4 mr-1" /> {invite.isPending ? "Envoi…" : "Envoyer le lien"}</Button>
+          <Input type="email" required placeholder="E-mail du destinataire" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="flex-1 min-w-0" aria-label="E-mail du destinataire" />
+          <Button type="submit" className="w-full sm:w-auto shrink-0" disabled={invite.isPending}><Send className="h-4 w-4 mr-1" /> {invite.isPending ? "Envoi…" : "Envoyer le lien"}</Button>
         </form>
       </Card>
 
@@ -305,13 +305,13 @@ function AdminRdv() {
         <ErrorState description="Impossible de charger les rendez-vous." onRetry={() => refetch()} />
       )}
 
-      <div className="flex flex-wrap gap-3">
-        <div className="relative flex-1 min-w-64">
+      <div className="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+        <div className="relative flex-1 min-w-0">
           <Search className="h-4 w-4 absolute left-3 top-3 text-muted-foreground" />
           <Input className="pl-9" placeholder="Rechercher un client (nom, e-mail)…" value={q} onChange={(e) => setQ(e.target.value)} />
         </div>
         <Select value={statusFilter} onValueChange={(v) => setStatusFilter(v as any)}>
-          <SelectTrigger className="w-44"><SelectValue /></SelectTrigger>
+          <SelectTrigger className="w-full sm:w-44"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="all">Tous les statuts</SelectItem>
             <SelectItem value="en_attente">En attente</SelectItem>
@@ -356,20 +356,20 @@ function AdminRdv() {
         ) : (
           <div className="grid gap-2">
             {pending.map((r) => (
-              <Card key={r.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
+              <Card key={r.id} className={`p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
                 <div className="min-w-0">
-                  <div className="font-medium">{fmt(r.starts_at)}{r.rdv_type && <> · {r.rdv_type}</>}</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="font-medium break-words">{fmt(r.starts_at)}{r.rdv_type && <> · {r.rdv_type}</>}</div>
+                  <div className="text-xs text-muted-foreground break-words">
                     Client : {clientName(r)}{clientEmail(r) && <> — {clientEmail(r)}</>}
                     {!r.client_id && <Badge variant="outline" className="ml-2 text-[10px]">Sans compte</Badge>}
                     {rdvIsDistanciel(r.starts_at) && <Badge variant="outline" className="ml-2 text-[10px] bg-info/10 text-foreground border-info/30">Distanciel</Badge>}
                   </div>
-                  {r.notes && <div className="text-sm mt-1 text-muted-foreground">« {r.notes} »</div>}
+                  {r.notes && <div className="text-sm mt-1 text-muted-foreground break-words">« {r.notes} »</div>}
                 </div>
-                <div className="flex gap-2 flex-wrap">
+                <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
                   <AlertDialog>
                     <AlertDialogTrigger asChild>
-                      <Button size="sm" variant="outline" disabled={decide.isPending}>
+                      <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={decide.isPending}>
                         <X className="h-4 w-4 mr-1" /> Refuser
                       </Button>
                     </AlertDialogTrigger>
@@ -388,10 +388,10 @@ function AdminRdv() {
                       </AlertDialogFooter>
                     </AlertDialogContent>
                   </AlertDialog>
-                  <Button size="sm" variant="outline" onClick={() => openReschedule(r)}>
+                  <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => openReschedule(r)}>
                     <CalendarCog className="h-4 w-4 mr-1" /> Replanifier
                   </Button>
-                  <Button size="sm" onClick={() => { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }} disabled={decide.isPending}>
+                  <Button size="sm" className="col-span-2 sm:col-span-1 w-full sm:w-auto" onClick={() => { setAccepting(r); setPaymentUrl(r.payment_url ?? ""); }} disabled={decide.isPending}>
                     <Check className="h-4 w-4 mr-1" /> Accepter
                   </Button>
                 </div>
@@ -416,29 +416,29 @@ function AdminRdv() {
                   {fmtDay(g.day)} · {g.items.length} RDV
                 </div>
                 {g.items.map((r) => (
-                  <Card key={r.id} className={`p-4 flex flex-wrap items-center justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
+                  <Card key={r.id} className={`p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${getRdvStatusStyle(r.status).cardAccent}`}>
                     <div className="flex items-center gap-3 min-w-0">
                       <div className={`rounded-md px-3 py-2 text-sm font-semibold shrink-0 ${getRdvStatusStyle(r.status).timeBox}`}>
                         {fmtHour(r.starts_at)}
                       </div>
                       <div className="min-w-0">
                         <div className="font-medium truncate">{clientName(r)}</div>
-                        <div className="text-xs text-muted-foreground">
+                        <div className="text-xs text-muted-foreground break-words">
                           → {fmtHour(r.ends_at)}{r.rdv_type && <> · {r.rdv_type}</>}{rdvIsDistanciel(r.starts_at) && <> · en distanciel</>} {r.notes && <>· « {r.notes} »</>}
                         </div>
                         {r.payment_url && <Badge variant="outline" className="mt-1 text-[10px]"><CreditCard className="h-3 w-3 mr-1" />Lien de paiement envoyé</Badge>}
                       </div>
                     </div>
-                    <div className="flex gap-2 flex-wrap">
-                      <Button size="sm" variant="outline" onClick={() => { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }}>
+                    <div className="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 w-full sm:w-auto">
+                      <Button size="sm" variant="outline" className="col-span-2 sm:col-span-1 w-full sm:w-auto" onClick={() => { setPaying(r); setPaymentUrl(r.payment_url ?? ""); }}>
                         <CreditCard className="h-4 w-4 mr-1" /> {r.payment_url ? "Paiement" : "Ajouter un paiement"}
                       </Button>
-                      <Button size="sm" variant="outline" onClick={() => openReschedule(r)}>
+                      <Button size="sm" variant="outline" className="w-full sm:w-auto" onClick={() => openReschedule(r)}>
                         <CalendarCog className="h-4 w-4 mr-1" /> Replanifier
                       </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button size="sm" variant="outline" disabled={decide.isPending}>Annuler</Button>
+                          <Button size="sm" variant="outline" className="w-full sm:w-auto" disabled={decide.isPending}>Annuler</Button>
                         </AlertDialogTrigger>
                         <AlertDialogContent>
                           <AlertDialogHeader>
@@ -474,9 +474,9 @@ function AdminRdv() {
             {history.map((r) => {
               const st = getRdvStatusStyle(r.status);
               return (
-                <Card key={r.id} className={`p-3 flex items-center justify-between text-sm ${st.cardAccent}`}>
-                  <span>{fmt(r.starts_at)} — {clientName(r)}</span>
-                  <Badge variant="outline" className={`text-xs ${st.badge}`}>{statusLabel(r.status)}</Badge>
+                <Card key={r.id} className={`p-3 grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 text-sm ${st.cardAccent}`}>
+                  <span className="min-w-0 break-words">{fmt(r.starts_at)} — {clientName(r)}</span>
+                  <Badge variant="outline" className={`text-xs shrink-0 ${st.badge}`}>{statusLabel(r.status)}</Badge>
                 </Card>
               );
             })}
