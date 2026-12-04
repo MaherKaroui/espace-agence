@@ -1,5 +1,5 @@
 import React from "react";
-import { logAppError, installErrorLogger } from "@/lib/error-logger";
+import { logAppError, installErrorLogger, reloadOnStaleChunk } from "@/lib/error-logger";
 import { reportLovableError } from "@/lib/lovable-error-reporting";
 
 interface State { error: Error | null }
@@ -12,6 +12,7 @@ export class AppErrorBoundary extends React.Component<{ children: React.ReactNod
   }
 
   componentDidCatch(error: Error, info: React.ErrorInfo) {
+    if (reloadOnStaleChunk(error.message)) return;
     logAppError({
       type: "react_render_error",
       message: error.message,

@@ -64,10 +64,12 @@ export function logAppError(input: {
   stack?: string | null;
   gravite?: Gravite;
   metadata?: Record<string, unknown>;
+  /** Clé d'anti-doublon (30 s) ; par défaut type + message. */
+  dedupeKey?: string;
 }) {
   try {
     if (typeof window === "undefined") return;
-    const key = `${input.type}|${input.message}`.slice(0, 180);
+    const key = (input.dedupeKey ?? `${input.type}|${input.message}`).slice(0, 180);
     if (throttled(key)) return;
     const row = {
       type: input.type,
@@ -94,11 +96,38 @@ export function logAppError(input: {
   }
 }
 
+const STALE_CHUNK = /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i;
+const STALE_RELOAD_KEY = "izi-stale-chunk-reload";
+
+/**
+ * Après une mise en ligne, un onglet resté ouvert réclame des fichiers JS qui n'existent plus.
+ * On recharge la page une fois (au plus une fois par minute pour éviter une boucle).
+ * Renvoie true si un rechargement est lancé.
+ */
+export function reloadOnStaleChunk(message: string | undefined | null): boolean {
+  if (typeof window === "undefined" || !message || !STALE_CHUNK.test(message)) return false;
+  try {
+    const last = Number(sessionStorage.getItem(STALE_RELOAD_KEY) ?? 0);
+    if (Date.now() - last < 60_000) return false;
+    sessionStorage.setItem(STALE_RELOAD_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
 let installed = false;
 
 export function installErrorLogger() {
   if (installed || typeof window === "undefined") return;
   installed = true;
+
+  // Échec de préchargement d'un module Vite (fichier remplacé par une nouvelle version).
+  window.addEventListener("vite:preloadError", (event) => {
+    const payload = (event as Event & { payload?: unknown }).payload;
+    if (reloadOnStaleChunk(payload instanceof Error ? payload.message : String(payload))) event.preventDefault();
+  });
 
   window.addEventListener("error", (event) => {
     const err = (event as ErrorEvent).error;
@@ -112,6 +141,7 @@ export function installErrorLogger() {
 
   window.addEventListener("unhandledrejection", (event) => {
     const reason = (event as PromiseRejectionEvent).reason;
+    if (reloadOnStaleChunk(reason instanceof Error ? reason.message : String(reason))) return;
     logAppError({
       type: "unhandled_rejection",
       message: reason instanceof Error ? reason.message : String(reason),
@@ -148,12 +178,17 @@ export function installErrorLogger() {
       }
       return res;
     } catch (e) {
-      if (/supabase\.co|\/api\//.test(url)) {
+      // Requête annulée (changement de page) ou poste hors ligne : rien à signaler côté serveur.
+      const aborted = init?.signal?.aborted || (e instanceof DOMException && e.name === "AbortError");
+      if (!aborted && navigator.onLine && /supabase\.co|\/api\//.test(url)) {
+        // Une coupure fait échouer toutes les requêtes en cours d'un coup : une seule ligne par 30 s.
+        // Onglet en arrière-plan ou poste en veille : coupure côté utilisateur, pas incident serveur.
         logAppError({
           type: "network_error",
           message: `Échec réseau — ${url.split("?")[0]}`,
           stack: e instanceof Error ? e.stack : null,
-          gravite: "critique",
+          gravite: document.visibilityState === "hidden" ? "mineur" : "critique",
+          dedupeKey: "network_error",
         });
       }
       throw e;
