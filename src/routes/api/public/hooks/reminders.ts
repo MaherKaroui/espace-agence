@@ -7,14 +7,14 @@ import { formatRdvParis } from "@/lib/rdv";
  * Sends emails for:
  *  - documents missing (from_agence=true, no file) at 24h / 72h / 7 days
  *  - dossiers with no activity for 7 days
- *  - upcoming rendez_vous in ~24h and ~1h
+ *  - upcoming rendez_vous in ~24h and ~1h (client + admin), ~30 min (admin only)
  * Duplicate protection via public.notification_reminders_sent (kind, entity_id).
  */
 
 type Kind =
   | 'doc_missing_24h' | 'doc_missing_72h' | 'doc_missing_7d'
   | 'dossier_inactive_7d'
-  | 'rdv_24h' | 'rdv_1h'
+  | 'rdv_24h' | 'rdv_1h' | 'rdv_30m'
 
 interface Sent {
   kind: Kind
@@ -35,7 +35,7 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
 
           const results: Record<string, number> = {
             doc_missing_24h: 0, doc_missing_72h: 0, doc_missing_7d: 0,
-            dossier_inactive_7d: 0, rdv_24h: 0, rdv_1h: 0,
+            dossier_inactive_7d: 0, rdv_24h: 0, rdv_1h: 0, rdv_30m: 0,
             skipped: 0, errors: 0,
           }
 
@@ -183,12 +183,15 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
           // ============= RENDEZ-VOUS À VENIR =============
           const in25h = new Date(now.getTime() + 25 * 3600 * 1000).toISOString()
           const in23h = new Date(now.getTime() + 23 * 3600 * 1000).toISOString()
-          const in90m = new Date(now.getTime() + 90 * 60 * 1000).toISOString()
-          const in30m = new Date(now.getTime() + 30 * 60 * 1000).toISOString()
+          const inMin = (m: number) => new Date(now.getTime() + m * 60 * 1000).toISOString()
 
-          const windows: { kind: Kind; from: string; to: string; label: string }[] = [
+          // Le hook tourne toutes les 15 min : fenêtres de 20 min autour de l'échéance,
+          // les doublons sont écartés par rdv_reminders_sent.
+          const windows: { kind: Kind; from: string; to: string; label: string; adminOnly?: boolean }[] = [
             { kind: 'rdv_24h', from: in23h, to: in25h, label: 'demain' },
-            { kind: 'rdv_1h', from: in30m, to: in90m, label: 'dans 1 heure' },
+            { kind: 'rdv_1h', from: inMin(50), to: inMin(70), label: 'dans 1 heure' },
+            // Rappel 30 min avant : uniquement pour l'équipe (Nadine), pas pour le client.
+            { kind: 'rdv_30m', from: inMin(20), to: inMin(40), label: 'dans 30 minutes', adminOnly: true },
           ]
 
           for (const w of windows) {
@@ -229,7 +232,7 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
               const email = p?.email ?? r.guest_email
               const prenom = p?.prenom ?? r.guest_prenom
               const fullName = [prenom, p?.nom ?? r.guest_nom].filter(Boolean).join(' ')
-              if (!done.has(r.id) && email) {
+              if (!w.adminOnly && !done.has(r.id) && email) {
                 const ok = await sendEmail(
                   'client-rdv-rappel',
                   email,
@@ -255,7 +258,10 @@ export const Route = createFileRoute('/api/public/hooks/reminders')({
                   },
                   `reminder-${adminKind}-${r.id}`,
                 )
-                if (ok) await supabaseAdmin.from('rdv_reminders_sent').insert({ rdv_id: r.id, kind: adminKind })
+                if (ok) {
+                  await supabaseAdmin.from('rdv_reminders_sent').insert({ rdv_id: r.id, kind: adminKind })
+                  if (w.adminOnly) results[w.kind]++
+                }
               }
             }
           }

@@ -116,7 +116,7 @@ function RdvPublicPage() {
   });
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const phoneOk = /^\+?[\d\s.()-]{8,20}$/.test(telephone.trim());
+  const phoneOk = !telephone.trim() || /^\+?[\d\s.()-]{8,20}$/.test(telephone.trim());
   const contactOk = !!prenom.trim() && !!nom.trim() && emailOk && phoneOk;
   const slotOk = !!rdvType && !!date && hour !== null;
   const canSubmit = contactOk && !!rdvType && !!date && hour !== null && !submit.isPending;
@@ -203,8 +203,8 @@ function RdvPublicPage() {
                     <Input id="rdv-email" type="email" autoComplete="email" inputMode="email" required maxLength={200} className="h-11" placeholder="vous@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} />
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="rdv-telephone">Téléphone</Label>
-                    <Input id="rdv-telephone" type="tel" autoComplete="tel" inputMode="tel" required maxLength={20} className="h-11" placeholder="06 12 34 56 78" value={telephone} onChange={(e) => setTelephone(e.target.value)} />
+                    <Label htmlFor="rdv-telephone">Téléphone <span className="font-normal text-muted-foreground">(facultatif)</span></Label>
+                    <Input id="rdv-telephone" type="tel" autoComplete="tel" inputMode="tel" maxLength={20} className="h-11" placeholder="06 12 34 56 78" value={telephone} onChange={(e) => setTelephone(e.target.value)} />
                   </div>
                 </div>
               </section>
