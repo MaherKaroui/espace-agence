@@ -47,6 +47,7 @@ type Rdv = {
   guest_prenom: string | null;
   guest_nom: string | null;
   guest_email: string | null;
+  guest_telephone: string | null;
   profiles?: { nom: string | null; prenom: string | null; email: string | null } | null;
 };
 
@@ -106,7 +107,7 @@ function AdminRdv() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from("rendez_vous")
-        .select("id, client_id, starts_at, ends_at, status, notes, rdv_type, payment_url, guest_prenom, guest_nom, guest_email")
+        .select("id, client_id, starts_at, ends_at, status, notes, rdv_type, payment_url, guest_prenom, guest_nom, guest_email, guest_telephone")
         .order("starts_at", { ascending: true });
       if (error) throw error;
       const list = (data ?? []) as Rdv[];
@@ -401,6 +402,7 @@ function AdminRdv() {
                       </div>
                       <div className="min-w-0">
                         <div className="font-medium truncate">{clientName(r)}</div>
+                        {r.guest_telephone && <a href={`tel:${r.guest_telephone.replace(/[^\d+]/g, "")}`} className="text-xs text-primary hover:underline">{r.guest_telephone}</a>}
                         <div className="text-xs text-muted-foreground break-words">
                           → {fmtHour(r.ends_at)}{r.rdv_type && <> · {r.rdv_type}</>}{rdvIsDistanciel(r.starts_at) && <> · en distanciel</>} {r.notes && <>· « {r.notes} »</>}
                         </div>

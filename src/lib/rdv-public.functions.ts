@@ -64,6 +64,7 @@ export const requestRdv = createServerFn({ method: "POST" })
       prenom: z.string().trim().min(1).max(80),
       nom: z.string().trim().min(1).max(80),
       email: z.string().trim().toLowerCase().email().max(200),
+      telephone: z.string().trim().regex(/^\+?[\d\s.()-]{8,20}$/, "Numéro de téléphone invalide"),
       rdvType: rdvTypeLabel,
       date: ymd,
       hour: z.number().int().min(RDV_OPEN_HOUR).max(RDV_CLOSE_HOUR - 1),
@@ -101,6 +102,7 @@ export const requestRdv = createServerFn({ method: "POST" })
         guest_prenom: data.prenom,
         guest_nom: data.nom,
         guest_email: data.email,
+        guest_telephone: data.telephone,
         rdv_type: type.label,
         notes: data.message || null,
         starts_at: start.toISOString(),
@@ -125,7 +127,7 @@ export const requestRdv = createServerFn({ method: "POST" })
       sendAppEmail({
         templateName: "admin-new-rdv",
         idempotencyKey: `admin-new-rdv-${row.id}`,
-        templateData: { clientName, clientEmail: data.email, rdvType: type.label, startsAt, notes: data.message, appUrl: APP_URL },
+        templateData: { clientName, clientEmail: data.email, clientPhone: data.telephone, rdvType: type.label, startsAt, notes: data.message, appUrl: APP_URL },
       }),
       sendAppEmail({
         templateName: "client-rdv-statut",

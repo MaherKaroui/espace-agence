@@ -5,13 +5,14 @@ import type { TemplateEntry } from './registry'
 interface Props {
   clientName?: string
   clientEmail?: string
+  clientPhone?: string
   rdvType?: string
   startsAt?: string
   notes?: string
   appUrl?: string
 }
 
-const Email = ({ clientName, clientEmail, rdvType, startsAt, notes, appUrl }: Props) => (
+const Email = ({ clientName, clientEmail, clientPhone, rdvType, startsAt, notes, appUrl }: Props) => (
   <Html lang="fr">
     <Head />
     <Preview>Nouvelle demande de rendez-vous</Preview>
@@ -22,6 +23,7 @@ const Email = ({ clientName, clientEmail, rdvType, startsAt, notes, appUrl }: Pr
         <Section style={card}>
           <Text style={label}>Client</Text>
           <Text style={value}>{clientName || 'Client'} {clientEmail ? `— ${clientEmail}` : ''}</Text>
+          {clientPhone && (<><Text style={label}>Téléphone</Text><Text style={value}>{clientPhone}</Text></>)}
           {rdvType && (<><Text style={label}>Rendez-vous</Text><Text style={value}>{rdvType}</Text></>)}
           <Text style={label}>Créneau demandé</Text>
           <Text style={value}>{startsAt || '—'}</Text>
@@ -44,7 +46,7 @@ export const template = {
   subject: 'Nouvelle demande de rendez-vous',
   displayName: 'Admin — Nouveau RDV',
   to: 'izibusinessnadine@gmail.com',
-  previewData: { clientName: 'Marie Dupont', clientEmail: 'marie@example.com', rdvType: 'Qualiopi', startsAt: '15/07/2026 à 10h00', notes: 'Souhaite discuter de son projet Qualiopi.' },
+  previewData: { clientName: 'Marie Dupont', clientEmail: 'marie@example.com', clientPhone: '06 12 34 56 78', rdvType: 'Qualiopi', startsAt: '15/07/2026 à 10h00', notes: 'Souhaite discuter de son projet Qualiopi.' },
 } satisfies TemplateEntry
 
 const main = { backgroundColor: '#ffffff', fontFamily: 'Arial, sans-serif' }

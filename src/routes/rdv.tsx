@@ -85,6 +85,7 @@ function RdvPublicPage() {
   const [prenom, setPrenom] = useState("");
   const [nom, setNom] = useState("");
   const [email, setEmail] = useState("");
+  const [telephone, setTelephone] = useState("");
   const [rdvType, setRdvType] = useState("");
   const [date, setDate] = useState("");
   const [hour, setHour] = useState<number | null>(null);
@@ -102,7 +103,7 @@ function RdvPublicPage() {
   const submit = useMutation({
     mutationFn: () =>
       requestRdv({
-        data: { prenom, nom, email, rdvType, date, hour: hour!, message: message || undefined, website },
+        data: { prenom, nom, email, telephone, rdvType, date, hour: hour!, message: message || undefined, website },
       }),
     onSuccess: (res) => {
       if (!res.ok) {
@@ -115,7 +116,8 @@ function RdvPublicPage() {
   });
 
   const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
-  const contactOk = !!prenom.trim() && !!nom.trim() && emailOk;
+  const phoneOk = /^\+?[\d\s.()-]{8,20}$/.test(telephone.trim());
+  const contactOk = !!prenom.trim() && !!nom.trim() && emailOk && phoneOk;
   const slotOk = !!rdvType && !!date && hour !== null;
   const canSubmit = contactOk && !!rdvType && !!date && hour !== null && !submit.isPending;
   const type = findRdvType(rdvType);
@@ -196,9 +198,13 @@ function RdvPublicPage() {
                     <Label htmlFor="rdv-nom">Nom</Label>
                     <Input id="rdv-nom" autoComplete="family-name" required maxLength={80} className="h-11" value={nom} onChange={(e) => setNom(e.target.value)} />
                   </div>
-                  <div className="space-y-1.5 sm:col-span-2">
+                  <div className="space-y-1.5">
                     <Label htmlFor="rdv-email">E-mail</Label>
                     <Input id="rdv-email" type="email" autoComplete="email" inputMode="email" required maxLength={200} className="h-11" placeholder="vous@exemple.fr" value={email} onChange={(e) => setEmail(e.target.value)} />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="rdv-telephone">Téléphone</Label>
+                    <Input id="rdv-telephone" type="tel" autoComplete="tel" inputMode="tel" required maxLength={20} className="h-11" placeholder="06 12 34 56 78" value={telephone} onChange={(e) => setTelephone(e.target.value)} />
                   </div>
                 </div>
               </section>

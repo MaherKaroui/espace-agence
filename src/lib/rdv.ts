@@ -5,6 +5,7 @@ export const RDV_TYPES = [
   { label: "Certification", minutes: 30 },
   { label: "Cession de parts", minutes: 30 },
   { label: "CFA", minutes: 30 },
+  { label: "Consultation client (Partenariat)", minutes: 30 },
   { label: "Consultation client payante (100 €)", minutes: 60 },
   { label: "Création d'entreprise", minutes: 30 },
   { label: "Création de centre de formation", minutes: 60 },
