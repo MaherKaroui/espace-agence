@@ -1,0 +1,1 @@
+ALTER TABLE public.rendez_vous ADD COLUMN IF NOT EXISTS guest_telephone text;

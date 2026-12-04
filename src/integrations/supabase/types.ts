@@ -2938,6 +2938,7 @@ export type Database = {
           guest_email: string | null
           guest_nom: string | null
           guest_prenom: string | null
+          guest_telephone: string | null
           id: string
           notes: string | null
           payment_url: string | null
@@ -2955,6 +2956,7 @@ export type Database = {
           guest_email?: string | null
           guest_nom?: string | null
           guest_prenom?: string | null
+          guest_telephone?: string | null
           id?: string
           notes?: string | null
           payment_url?: string | null
@@ -2971,6 +2973,7 @@ export type Database = {
           guest_email?: string | null
           guest_nom?: string | null
           guest_prenom?: string | null
+          guest_telephone?: string | null
           id?: string
           notes?: string | null
           payment_url?: string | null
