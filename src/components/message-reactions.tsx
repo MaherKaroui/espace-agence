@@ -8,7 +8,46 @@ import { cn } from "@/lib/utils";
 
 const QUICK_EMOJIS = ["👍", "✅", "👀", "❤️", "🎉", "🙏", "🚀", "🔥", "❓", "⚠️"];
 
-type Reaction = { emoji: string; user_id: string };
+type Reaction = { emoji: string; message_id: string; user_id: string };
+
+// Chaque message affiche ses réactions : on regroupe les demandes émises dans le même
+// tick en une seule requête `.in(message_id, …)` au lieu d'une requête par message.
+let pending = new Map<string, Array<{ resolve: (r: Reaction[]) => void; reject: (e: unknown) => void }>>();
+let flushTimer: ReturnType<typeof setTimeout> | null = null;
+
+async function flushReactions() {
+  const batch = pending;
+  pending = new Map();
+  flushTimer = null;
+  const ids = Array.from(batch.keys());
+  try {
+    const { data, error } = await supabase
+      .from("internal_message_reactions")
+      .select("emoji, message_id, user_id")
+      .in("message_id", ids);
+    if (error) throw error;
+    const byMessage = new Map<string, Reaction[]>();
+    for (const r of (data ?? []) as Reaction[]) {
+      byMessage.set(r.message_id, [...(byMessage.get(r.message_id) ?? []), r]);
+    }
+    for (const [id, waiters] of batch) waiters.forEach((w) => w.resolve(byMessage.get(id) ?? []));
+  } catch (e) {
+    for (const waiters of batch.values()) waiters.forEach((w) => w.reject(e));
+  }
+}
+
+function loadReactions(messageId: string) {
+  return new Promise<Reaction[]>((resolve, reject) => {
+    pending.set(messageId, [...(pending.get(messageId) ?? []), { resolve, reject }]);
+    // Au-delà de 100 identifiants, l'URL devient trop longue : on envoie le lot tout de suite.
+    if (pending.size >= 100) {
+      if (flushTimer) clearTimeout(flushTimer);
+      void flushReactions();
+    } else {
+      flushTimer ??= setTimeout(flushReactions, 0);
+    }
+  });
+}
 
 export function MessageReactions({
   messageId,
@@ -22,13 +61,7 @@ export function MessageReactions({
   const qc = useQueryClient();
   const { data: rows = [] } = useQuery({
     queryKey: ["internal-msg-reactions", messageId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("internal_message_reactions")
-        .select("emoji, user_id")
-        .eq("message_id", messageId);
-      return (data ?? []) as Reaction[];
-    },
+    queryFn: () => loadReactions(messageId),
   });
 
   const grouped = useMemo(() => {
