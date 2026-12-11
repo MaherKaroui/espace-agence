@@ -21,11 +21,14 @@ export const RDV_TYPES = [
 export const RDV_PUBLIC_PATH = "/rdv";
 
 /**
- * Créneaux 7 j/7, débuts de 9 h à 19 h, fin au plus tard à 20 h (heure de Paris).
+ * Créneaux 7 j/7, débuts de 9 h à 20 h, fin au plus tard à 21 h (heure de Paris).
  * Le samedi et le dimanche, le rendez-vous se tient uniquement en distanciel.
  */
 export const RDV_OPEN_HOUR = 9;
-export const RDV_CLOSE_HOUR = 20;
+/** Dernière heure de début proposée aux visiteurs. */
+export const RDV_LAST_START_HOUR = 20;
+/** Au-delà de cette heure, aucun rendez-vous ne peut se terminer. */
+export const RDV_CLOSE_HOUR = RDV_LAST_START_HOUR + 1;
 
 export function rdvDurationLabel(minutes: number) {
   if (minutes < 60) return `${minutes} min`;
