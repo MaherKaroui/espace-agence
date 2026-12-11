@@ -143,13 +143,13 @@ function RdvPublicPage() {
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-gold/20 text-gold">
                 <Clock className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span><strong className="font-medium">Du lundi au vendredi</strong>, de 9 h à 18 h</span>
+              <span><strong className="font-medium">Du lundi au vendredi</strong>, de 9 h à 20 h</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-info/30 text-info-foreground">
                 <Video className="h-4 w-4" aria-hidden="true" />
               </span>
-              <span><strong className="font-medium">Samedi et dimanche</strong>, de 9 h à 18 h, en distanciel</span>
+              <span><strong className="font-medium">Samedi et dimanche</strong>, de 9 h à 20 h, en distanciel</span>
             </li>
             <li className="flex items-start gap-3">
               <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-success/30 text-success-foreground">
